@@ -30,20 +30,6 @@ window.JOOMAX_HOME = {
   },
   "quick": [
     {
-      "title": "Jadwal Kerja",
-      "desc": "Klik Untuk Melihat - Spreadsheet",
-      "icon": "calendar",
-      "href": "https://designjoomax.github.io/home/#jadwal-kerja",
-      "thumb": "assets/thumb/jadwalkerja2.png"
-    },
-    {
-      "title": "Jadwal Live",
-      "desc": "Klik Untuk Melihat",
-      "icon": "table",
-      "href": "#",
-      "thumb": "assets/thumb/Screenshot-2026-11-28-183420.webp"
-    },
-    {
       "title": "Pengajuan Izin/Sakit",
       "desc": "Klik Untuk Melihat - Google Sheet",
       "icon": "file",
@@ -51,11 +37,26 @@ window.JOOMAX_HOME = {
       "thumb": "assets/thumb/izin.jpg"
     },
     {
-      "title": "Menu baru",
+      "title": "App Script",
       "desc": "Klik Untuk Melihat",
       "icon": "grid",
       "href": "https://tr.ee/joomax-quick",
       "thumb": "assets/thumb/quick.webp"
+    },
+    {
+      "title": "Jadwal Kerja",
+      "desc": "Klik Untuk Melihat - Spreadsheet",
+      "icon": "calendar",
+      "href": "https://designjoomax.github.io/home/#jadwal-kerja",
+      "thumb": "assets/thumb/jadwalkerja2.png"
+      
+    },
+    {
+      "title": "Jadwal Live",
+      "desc": "Klik Untuk Melihat",
+      "icon": "table",
+      "href": "#",
+      "thumb": "assets/thumb/Screenshot-2026-11-28-183420.webp"
     }
   ],
   "tools": [
