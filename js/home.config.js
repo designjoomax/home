@@ -55,7 +55,7 @@ window.JOOMAX_HOME = {
       "title": "Jadwal Live",
       "desc": "Klik Untuk Melihat",
       "icon": "table",
-      "href": "#",
+      "href": "https://docs.google.com/spreadsheets/d/1AyBWTrO1Hqh6Tm5QkXsatK71YgJb1av3pBHU-sE17S0/edit?usp=sharing",
       "thumb": "assets/thumb/Screenshot-2026-11-28-183420.webp"
     }
   ],
