@@ -38,10 +38,10 @@ window.JOOMAX_HOME = {
     },
     {
       "title": "App Script",
-      "desc": "Klik Untuk Melihat",
+      "desc": "Link Pintasan",
       "icon": "grid",
       "href": "https://tr.ee/joomax-quick",
-      "thumb": "assets/thumb/quick.webp"
+      "thumb": "assets/thumb/Screenshot-2026-11-30-164914.webp"
     },
     {
       "title": "Jadwal Kerja",
@@ -49,11 +49,10 @@ window.JOOMAX_HOME = {
       "icon": "calendar",
       "href": "https://designjoomax.github.io/home/#jadwal-kerja",
       "thumb": "assets/thumb/jadwalkerja2.png"
-      
     },
     {
       "title": "Jadwal Live",
-      "desc": "Klik Untuk Melihat",
+      "desc": "Klik Untuk Melihat - Spreadsheet",
       "icon": "table",
       "href": "https://docs.google.com/spreadsheets/d/1AyBWTrO1Hqh6Tm5QkXsatK71YgJb1av3pBHU-sE17S0/edit?usp=sharing",
       "thumb": "assets/thumb/Screenshot-2026-11-28-183420.webp"
