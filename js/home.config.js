@@ -49,6 +49,13 @@ window.JOOMAX_HOME = {
       "icon": "file",
       "href": "https://forms.gle/SETnE5LfT6avQ5Q39",
       "thumb": "assets/thumb/izin.jpg"
+    },
+    {
+      "title": "Menu baru",
+      "desc": "Klik Untuk Melihat",
+      "icon": "grid",
+      "href": "https://tr.ee/joomax-quick",
+      "thumb": "assets/thumb/quick.webp"
     }
   ],
   "tools": [
