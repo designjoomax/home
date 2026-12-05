@@ -2,12 +2,13 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const DEF = () => JSON.parse(JSON.stringify(JadwalKerja.defaults));
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} };
 let cfg; try { cfg = JSON.parse(store('jkDemoCfg4')); } catch (e) {}
-if (!cfg || !cfg.shifts || !cfg.data || !cfg.data.manual || !cfg.badge || !cfg.badge.types || !cfg.verify || !cfg.nameStyle || !cfg.list || !cfg.verify.checkout) cfg = DEF();
+const fill = (d, c) => { if (c == null) return d; if (Array.isArray(c) || typeof c !== 'object' || d == null || typeof d !== 'object' || Array.isArray(d)) return c; const o = Object.assign({}, c); for (const k in d) o[k] = k in o ? fill(d[k], c[k]) : d[k]; return o; };
+if (!cfg || !cfg.shifts || !cfg.data || !cfg.data.manual || !cfg.badge || !cfg.badge.types || !cfg.verify || !cfg.nameStyle || !cfg.list || !cfg.verify.checkout) cfg = DEF(); else cfg = fill(DEF(), cfg);   // pengaturan tersimpan dilengkapi default baru
 cfg.badge.people.forEach(p => { if (!p.labels) p.labels = [cfg.badge.verifiedType]; });
 let tab = store('jkTab') || 'teks', editOn = store('jkEdit') !== '0', inst, tm;
 
 const get = p => p.split('.').reduce((o, k) => o == null ? o : o[k], cfg);
-const set = (p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((o, x) => o[x], cfg)[l] = v; };
+const set = (p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((o, x) => (o[x] == null ? (o[x] = {}) : o[x]), cfg)[l] = v; };
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hex = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#333333';
 const strip = s => String(s == null ? '' : s).replace(/[\uFE0E\uFE0F\u200B-\u200D\uFEFF]/g, '');
@@ -48,7 +49,7 @@ const cleanName = n => String(n || 'gambar').replace(/\.[^.]*$/, '').replace(/[^
 const uniquePath = (dir, base, ext) => `${dir}${base}.${ext}`;   // nama sama = menimpa file yang sama
 function addAsset(path, url) { ASSETS[path] = { url, mime: mimeOf(url), taken: true }; saveAssets(); }
 const srcOf = u => (ASSETS[u] && ASSETS[u].url) || u;                       // untuk tampilan (preview)
-const pvCfg = () => { const w = x => typeof x === 'string' ? srcOf(x) : Array.isArray(x) ? x.map(w) : x && typeof x === 'object' ? Object.keys(x).reduce((o, k) => (o[k] = w(x[k]), o), {}) : x; return w(cfg); };
+const pvCfg = () => { const w = x => typeof x === 'string' ? srcOf(x) : Array.isArray(x) ? x.map(w) : x && typeof x === 'object' ? Object.keys(x).reduce((o, k) => (o[k] = w(x[k]), o), {}) : x; const c = w(cfg); c.data = Object.assign({}, c.data, { showStatus: true }); return c; };   // preview selalu menampilkan sumber data
 /* data URI lama (hasil upload versi sebelumnya) diubah jadi file di assets/ saat unduh */
 function externalize(c) {
   const used = {}, byData = {};
@@ -93,6 +94,13 @@ const tTeks = () => `
   <div class="row2">${inp('texts.viewAll', 'Tombol buka daftar')}${inp('texts.collapse', 'Tombol tutup daftar')}</div>
   <div class="row2">${inp('texts.todayButton', 'Tombol "Hari ini"')}${inp('texts.emptyDay', 'Teks hari kosong')}</div>
   <div class="row2">${inp('texts.noPerson', 'Nama tidak ketemu')}${inp('texts.noData', 'Data belum ada')}</div>
+  <details><summary>Teks View All: ringkasan, filter, tampilan</summary>
+    <div class="row2">${inp('texts.todayLabel', 'Kata "Hari ini"')}${inp('texts.all', 'Chip "Semua"')}</div>
+    ${inp('texts.summary', 'Ringkasan ({day} {on} {off})')}
+    <div class="row3">${inp('texts.viewWeek', 'Tab Minggu')}${inp('texts.viewDay', 'Tab Hari')}${inp('texts.viewTimeline', 'Tab Timeline')}</div>
+    <div class="row3">${inp('texts.openWeek', 'Tombol jadwal lengkap')}${inp('texts.pin', 'Bintang: sematkan')}${inp('texts.unpin', 'Bintang: lepas')}</div>
+    <div class="row2">${inp('texts.live', 'Teks titik "Sedang bertugas"')}${inp('texts.calendar', 'Judul kalender')}</div>
+    ${inp('texts.closeCal', 'Tombol tutup kalender')}</details>
   <details><summary>Nama hari &amp; bulan (ganti bahasa)</summary>${list('texts.dayNames', 'Nama hari, mulai Minggu (7 item)')}${list('texts.monthNames', 'Nama bulan (12 item)')}</details>`;
 
 const tTampilan = () => `
@@ -113,7 +121,17 @@ const tTampilan = () => `
   ${chk('list.showBadges', 'Tampilkan ikon label di daftar')}${chk('list.showUnverified', 'Tampilkan juga ikon non-verified')}${chk('list.showRole', 'Tampilkan jabatan di bawah nama')}
   <div class="row2">${inp('list.height', 'Tinggi area daftar (scroll)')}${inp('list.nameWidth', 'Lebar kolom nama')}</div>
   <div class="row3">${inp('list.barHeight', 'Tinggi bar')}${inp('list.barFont', 'Font bar')}${inp('list.badgeSize', 'Ukuran ikon')}</div>
-  ${sel('list.clickName', 'Klik nama di daftar', [['select', 'Tampilkan karyawan itu'], ['none', 'Tidak ngapa-ngapain']])}</div>`;
+  ${sel('list.clickName', 'Klik nama di daftar', [['select', 'Tampilkan karyawan itu'], ['expand', 'Buka jadwal 7 harinya di tempat'], ['none', 'Tidak ngapa-ngapain']])}
+  <p class="hint">Di HP, klik nama otomatis membuka jadwal 7 hari di tempat.</p></div>
+  <div class="card2"><h4>HP &amp; tampilan View All</h4>
+  ${sel('list.view', 'Tampilan View All', [['auto', 'Otomatis (tabel di layar lebar, per hari di HP)'], ['week', 'Selalu tabel minggu'], ['day', 'Selalu per hari'], ['timeline', 'Selalu timeline (butuh jam di tab Shift)']])}
+  <div class="row2">${inp('responsive.breakpoint', 'Mode HP jika lebar kartu di bawah (px)', 'number', 'min="300" step="10"')}${inp('list.heightCompact', 'Tinggi daftar di HP (none = ikut halaman)')}</div>
+  ${chk('calendar.enabled', 'Kalender lompat tanggal (klik rentang tanggal)')}${chk('list.viewSwitch', 'Tombol pilihan tampilan (Minggu / Hari / Timeline)')}${chk('summary.enabled', 'Ringkasan "Hari ini: 8 masuk · 2 OFF"')}${chk('filters.enabled', 'Chip filter shift')}
+  ${chk('live.enabled', 'Titik hijau "Sedang bertugas" (isi jam di tab Shift)')}${chk('pin.enabled', 'Tombol bintang: sematkan karyawan (disimpan di browser pengunjung)')}${chk('skeleton', 'Bayangan abu-abu saat jadwal dimuat')}</div>
+  <div class="card2"><h4>Animasi</h4>
+  ${chk('animation.enabled', 'Aktifkan animasi')}
+  <div class="row2">${inp('animation.speed', 'Kecepatan (1 = normal, 2 = 2x lebih cepat)', 'number', 'min="0.3" max="3" step="0.1"')}${inp('animation.stagger', 'Jeda antar baris (ms)', 'number', 'min="0" step="5"')}</div>
+  <p class="hint">Otomatis mati untuk pengunjung yang mengaktifkan "kurangi gerakan" di perangkatnya.</p></div>`;
 
 /* ---------- tab Nama ---------- */
 const tNama = () => { const N = cfg.nameStyle; return `
@@ -145,7 +163,11 @@ const tLabel = () => { const B = cfg.badge, T = B.types; return `
     ${chk('badge.unverified.enabled', 'Tampilkan ikon non-verified untuk yang belum verified')}
     ${iconField('badge.unverified.icon', 'Ikon non-verified')}${inp('badge.unverified.label', 'Teks saat ikon diklik')}
     ${chk('badge.unverified.button.enabled', 'Tampilkan tombol Get Verified')}${inp('badge.unverified.button.text', 'Teks tombol')}
-    <div class="row3">${col('badge.unverified.button.color', 'Warna teks')}${col('badge.unverified.button.bg', 'Latar')}${col('badge.unverified.button.border', 'Garis')}</div></div>
+    <div class="row3">${col('badge.unverified.button.color', 'Warna teks')}${col('badge.unverified.button.bg', 'Latar')}${col('badge.unverified.button.border', 'Garis')}</div>
+    <div class="card2"><h4>Animasi tombol Get Verified</h4>
+    ${chk('badge.unverified.button.attention.enabled', 'Gerakkan tombol supaya jadi pusat perhatian')}
+    <div class="row2">${sel('badge.unverified.button.attention.style', 'Gaya gerakan', [['mix', 'Campur (bergantian urut)'], ['random', 'Acak'], ['pulse', 'Pulse (membesar + cincin)'], ['wiggle', 'Wiggle (bergoyang)'], ['bounce', 'Bounce (memantul)'], ['shake', 'Shake (geser kiri-kanan)'], ['shine', 'Shine (kilau lewat)'], ['tada', 'Tada'], ['flip', 'Flip (berputar)'], ['heartbeat', 'Heartbeat (berdetak)'], ['ripple', 'Ripple (cincin menyebar)']])}${inp('badge.unverified.button.attention.interval', 'Gerak tiap (detik)', 'number', 'min="1" step="0.5"')}</div>
+    <p class="hint">Hanya tampil di tombol pada tampilan 1 orang. Otomatis berhenti saat popup terbuka, tab tidak aktif, atau perangkat memilih "kurangi gerakan".</p></div></div>
   <div class="card2"><h4>Karyawan &amp; label</h4><p class="hint">Nama harus sama dengan di sheet. Yang tidak terdaftar dianggap belum verified.</p>
     ${B.people.map((p, i) => `<div class="item"><div class="ih">${chk(`badge.people.${i}.enabled`, 'Aktif')}<button class="mini" data-delbp="${i}">Hapus</button></div>
       ${inp(`badge.people.${i}.name`, 'Nama', 'text', 'list="bn"')}
@@ -222,14 +244,14 @@ document.addEventListener('jadwalkerja:verify', e => {
 
 const tShift = () => `${cfg.shifts.map((s, i) => { const P = k => `shifts.${i}.${k}`; return `<div class="card2"><div class="ih"><b>${esc(s.label)}</b><button class="mini" data-delshift="${i}">Hapus</button></div>
     <div class="row2">${inp(P('label'), 'Teks yang tampil')}${inp(P('symbol'), 'Simbol (di sheet / data manual)')}</div>
-    <div class="row2">${inp(P('key'), 'Kode unik')}${inp(P('time'), 'Jam (opsional)')}</div>
+    <div class="row2">${inp(P('key'), 'Kode unik')}${inp(P('time'), 'Jam, mis. 07:00-15:00 (untuk Timeline &amp; "Sedang bertugas")')}</div>
     ${list(P('aliases'), 'Nama lain di sheet (pisah koma)')}${st(`shifts.${i}`)}</div>`; }).join('')}
   <div class="add"><button data-addshift>+ Jenis shift</button></div>`;
 
 const tData = () => { const d = cfg.data, SY = d.source === 'sheet'; return `
   <div class="card2"><h4>Sumber data</h4>
   ${sel('data.source', 'Sumber', [['sheet', 'Google Sheet'], ['manual', 'Manual (tabel di bawah)']])}
-  ${SY ? inp('data.sheetUrl', 'Link CSV tab "Jadwal Kerja"') + inp('data.refreshMinutes', 'Refresh tiap (menit)', 'number', 'min="0"') + chk('data.fallbackToManual', 'Pakai data manual jika sheet gagal') : ''}
+  ${SY ? inp('data.sheetUrl', 'Link CSV tab "Jadwal Kerja"') + inp('data.sheetGid', 'ID tab / gid (opsional, angka setelah #gid= di alamat sheet)') + inp('data.refreshMinutes', 'Refresh tiap (menit)', 'number', 'min="0"') + chk('data.fallbackToManual', 'Pakai data manual jika sheet gagal') : ''}
   <details><summary>Nama kolom &amp; periode</summary>
     <div class="row3">${inp('data.layout.nameColumn', 'Kolom nama')}${inp('data.layout.roleColumn', 'Kolom jabatan')}${inp('data.layout.legendColumn', 'Kolom keterangan')}</div>
     <div class="row2">${inp('data.period.month', 'Paksa bulan (0 = otomatis)', 'number', 'min="0" max="12"')}${inp('data.period.year', 'Paksa tahun (0 = otomatis)', 'number', 'min="0"')}</div></details></div>
@@ -392,14 +414,18 @@ $('#panel').addEventListener('click', e => {
 async function loadSheet() {
   const msg = $('#msg');
   try {
-    const u = cfg.data.sheetUrl, r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now());
+    const u = JadwalKerja.sheetUrl(cfg.data), r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now());
     if (!r.ok) throw 0;
-    const res = JadwalKerja.parseSheet(JadwalKerja.parseMatrix(await r.text()), cfg);
-    if (!res || !res.people.length) throw 0;
+    const rows = JadwalKerja.parseMatrix(await r.text()), res = JadwalKerja.parseSheet(rows, cfg);
+    if (!res || !res.people.length) {
+      const head = (rows[0] || []).filter(Boolean).slice(0, 6).join(', ');
+      msg.textContent = 'Link terbaca, tapi ini BUKAN tab jadwal (tidak ada baris tanggal 1 2 3 ... 31). Kolom yang terbaca: ' + (head || '(kosong)') + '. ' + (/[?&]gid=/.test(u) ? 'Cek ID tab (gid) sudah tab Jadwal Kerja.' : 'Link tanpa gid = tab pertama sheet. Isi kolom "ID tab / gid" dengan angka setelah #gid= saat tab Jadwal Kerja dibuka, atau Publish to web khusus tab itu.');
+      return;
+    }
     const month = res.month || MAN().month, year = res.year || MAN().year, n = new Date(year, month, 0).getDate();
     const conv = c => { const s = symOf(c); return shiftBy(s) || !res.legend[nk(c)] ? s : symOf(res.legend[nk(c)]); };
     cfg.data.manual = { month, year, people: res.people.map(p => ({ name: p.name, role: p.role, days: fromArr(Array.from({ length: n }, (_, i) => conv(p.days[i] || ''))) })) };
-    renderPanel(); upd(); $('#msg').textContent = 'Berhasil: ' + res.people.length + ' karyawan dimuat.';
+    renderPanel(); upd(); const nm = (res.months || []).length, MNs = cfg.texts.monthNames; $('#msg').textContent = 'Berhasil: ' + res.people.length + ' karyawan, ' + nm + ' bulan terbaca di sheet' + (nm > 1 ? ' (' + res.months.map(m => (MNs[m.month - 1] || '?').slice(0, 3) + ' ' + m.year).join(', ') + ')' : '') + '. Bulan ' + (MNs[month - 1] || month) + ' ' + year + ' dimuat ke data manual untuk diedit.' + ((res.warnings || []).length ? ' PERINGATAN: ' + res.warnings.join(' | ') : '');
   } catch (e) { msg.textContent = 'Gagal memuat sheet. Cek link dan pastikan tab sudah Publish to web (CSV).'; }
 }
 

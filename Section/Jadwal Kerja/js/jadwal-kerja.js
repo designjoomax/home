@@ -24,6 +24,11 @@
       noData: 'Data jadwal belum tersedia',
       loading: 'Memuat jadwal...',
       todayButton: 'Hari ini',
+      todayLabel: 'Hari ini',                // dipakai di ringkasan: "Hari ini: 8 masuk · 2 OFF"
+      summary: '{day}: {on} masuk · {off} OFF',   // ringkasan. Token: {day} {on} {off}
+      all: 'Semua', viewWeek: 'Minggu', viewDay: 'Hari', viewTimeline: 'Timeline',
+      openWeek: 'Lihat jadwal lengkap', pin: 'Sematkan', unpin: 'Lepas sematan', live: 'Sedang bertugas',
+      calendar: 'Pilih tanggal', closeCal: 'Tutup',
       prevWeek: 'Minggu sebelumnya',
       nextWeek: 'Minggu berikutnya',
       emptyDay: '',                          // teks untuk hari tanpa jadwal (kosong = tidak tampil apa-apa)
@@ -45,7 +50,10 @@
       showBadges: true,                      // tampilkan ikon label di samping nama
       showUnverified: false,                 // tampilkan juga ikon non-verified (yang belum verified)
       badgeSize: '16px',
-      clickName: 'select',                   // klik nama: 'select' = tampilkan karyawan itu, 'none' = tidak ngapa-ngapain
+      clickName: 'select',                   // klik nama: 'select' = tampilkan karyawan itu, 'expand' = buka jadwal 7 harinya di tempat, 'none' = tidak ngapa-ngapain (di HP otomatis 'expand')
+      view: 'auto',                          // tampilan View All: 'auto' (tabel di layar lebar, per hari di HP) | 'week' | 'day' | 'timeline'
+      viewSwitch: true,                      // tombol pilihan tampilan (Minggu / Hari / Timeline)
+      heightCompact: 'none',                 // tinggi area daftar di HP ('none' = mengikuti halaman, tanpa scroll sendiri)
       barHeight: '34px', barFont: '13px'
     },
     // Warna nama karyawan: solid atau gradasi, gradasi bisa berjalan (animasi). bg kosong = warna teks tema.
@@ -65,7 +73,10 @@
       types: [ { id: 'verified', icon: 'assets/icon/Verified.png', label: 'Verified' } ],
       // Untuk yang BELUM verified: ikon non-verified + tombol "Get Verified" (membuka popup paket, lihat "verify")
       unverified: { enabled: true, icon: 'assets/icon/Non Verified.png', label: 'Belum verified',
-        button: { enabled: true, text: 'Get Verified', color: '#1b8fe6', bg: '#ffffff', border: '#1b8fe6' } },
+        button: { enabled: true, text: 'Get Verified', color: '#1b8fe6', bg: '#ffffff', border: '#1b8fe6',
+          // Animasi menarik perhatian pada tombol. style: 'mix' (bergantian urut) | 'random' | 'pulse' | 'wiggle' | 'bounce' | 'shake' | 'shine' | 'tada' | 'flip' | 'heartbeat' | 'ripple'
+          // interval = detik antar gerakan. styles = daftar gaya yang dipakai oleh 'mix' / 'random' (kosong = semua).
+          attention: { enabled: true, style: 'mix', interval: 3, styles: [] } } },
       // Siapa dapat label apa. Nama sama dengan di sheet (huruf besar/kecil bebas). Tidak terdaftar = belum verified.
       // labels: daftar id jenis (urutan = urutan tampil), atau { id, label, icon, enabled } untuk teks/ikon khusus orang itu. enabled:false pada label = disembunyikan; pada orang = semua labelnya mati sementara.
       people: [ { name: 'Fikri Saputra', enabled: true, labels: ['verified'] } ]
@@ -100,6 +111,14 @@
     },
     showTodayButton: true,                   // tombol "Hari ini" saat bukan di minggu ini
     highlightToday: true,                    // tandai tanggal hari ini
+    responsive: { breakpoint: 640 },         // lebar kartu (px) di bawah ini = tampilan HP (agenda per hari, View All per hari)
+    summary: { enabled: true },              // ringkasan "Hari ini: 8 masuk · 2 OFF" di View All
+    filters: { enabled: true },              // chip filter shift di View All
+    live: { enabled: true },                 // titik hijau "Sedang bertugas" (butuh jam pada shift, mis. time: '07:00-15:00')
+    pin: { enabled: true },                  // tombol bintang: sematkan karyawan di atas daftar (disimpan di browser)
+    animation: { enabled: true, speed: 1, stagger: 28 },   // animasi halus. speed: 1 = normal, 2 = 2x lebih cepat. stagger = jeda antar baris (ms)
+    skeleton: true,                          // bayangan abu-abu saat jadwal dimuat
+    calendar: { enabled: true },             // klik rentang tanggal untuk lompat ke tahun / bulan / hari mana pun
     mergeSameShift: true,                    // shift sama berurutan digabung jadi 1 bar panjang
     uppercase: true,                         // teks shift huruf besar
     compactLabelChars: 6,                    // bar 1 hari: label lebih dari ... huruf dikecilkan agar muat (label pendek seperti OFF tetap ukuran penuh)
@@ -112,6 +131,8 @@
     cssUrl: '', cssText: '',
     data: {
       source: 'sheet',                       // 'sheet' (Google Sheet) atau 'manual'
+      showStatus: false,                     // tampilkan baris kecil "Sumber data: ..." di bawah kartu (untuk cek). Bisa juga dengan menambah ?jkdebug di alamat halaman
+      sheetGid: '',                          // opsional: ID tab (angka setelah gid=). Diisi = menggantikan gid di sheetUrl
       sheetUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSUmsrC4CoI2JPKviLCamojF-XzrlSjPotY-JMSBcGomTjeViBxjcpOfUktoKM9Iq_ByiR1GuWF8x-I/pub?gid=575147739&single=true&output=csv',
       refreshMinutes: 15,
       fallbackToManual: true,                // pakai data manual jika sheet gagal dimuat
@@ -159,6 +180,19 @@
     return ({ DD: pad(d.getDate()), D: d.getDate(), MM: pad(d.getMonth() + 1), MMM: mn.slice(0, 3), MMMM: mn, YYYY: d.getFullYear(), dddd: X.dayNames[d.getDay()] }[t]);
   });
 
+  // "07:00-15:00" / "07.00 - 15.00" / "7-15" -> { s, e } dalam menit. Jika selesai <= mulai, dianggap lewat tengah malam.
+  function parseTime(t) {
+    const m = String(t || '').match(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:[-\u2013\u2014]|sampai|s\/d)\s*(\d{1,2})(?:[:.](\d{2}))?/i); if (!m) return null;
+    const a = +m[1] * 60 + +(m[2] || 0); let b = +m[3] * 60 + +(m[4] || 0); if (a > 1439 || b > 2400) return null; if (b <= a) b += 1440; return { s: a, e: b };
+  }
+
+  // Link CSV final. Kalau data.sheetGid diisi, ia dipakai sebagai gid tab (menggantikan gid di link), jadi cukup tempel link dasar + ID tab.
+  function sheetUrlOf(DT) {
+    let u = String((DT && DT.sheetUrl) || '').trim(); const g = String((DT && DT.sheetGid) || '').trim().replace(/^#?gid=/, '');
+    if (!u || !g) return u;
+    u = u.replace(/([?&])gid=[^&#]*&?/, '$1').replace(/[?&]$/, ''); return u + (u.includes('?') ? '&' : '?') + 'gid=' + encodeURIComponent(g);
+  }
+
   function parseMatrix(text) {
     const rows = []; let row = [], cur = '', q = false;
     for (let i = 0; i < text.length; i++) {
@@ -173,38 +207,74 @@
     return rows.map(r => r.map(x => x.trim()));
   }
 
-  // Membaca tab "Jadwal Kerja": baris angka 1..31 = tanggal, kolom Nama/Jabatan, legenda simbol di kolom "Keterangan"
+  // Membaca tab "Jadwal Kerja". Satu tab boleh berisi BANYAK bulan yang ditumpuk ke bawah (tiap blok punya baris angka 1..31).
+  // Per blok: bulan & tahun dibaca dari judul bulan (mis. "Desember") dan tanggal "Rabu, 02 Desember 2026" di header; kalau tidak ada, dihitung dari blok sebelumnya.
+  // Legenda simbol dicari di mana saja (kolom "Keterangan"). Baris nama berhenti di baris kosong / footer.
   function parseSheet(rows, user) {
     const C = merge(DEFAULTS, user || {}), L = C.data.layout, MN = C.texts.monthNames;
-    let dr = -1, dc = -1, n = 0;
-    for (let r = 0; r < Math.min(rows.length, 10) && dr < 0; r++) {
-      const row = rows[r];
-      for (let c = 0; c < row.length - 1; c++) if (row[c] === '1' && row[c + 1] === '2') { let k = 1; while (row[c + k] === String(k + 1)) k++; dr = r; dc = c; n = k; break; }
+    const isNum = x => /^\d{1,2}$/.test(String(x || '').trim());
+    // baris tanggal 1..31. Toleran: beberapa sel boleh salah angka (mis. rumus keliru), asal panjangnya >= min dan hampir semuanya berurutan. Posisi kolom = tanggal.
+    const run = (row, c) => { if (String(row[c] || '').trim() !== '1') return 0; let k = 0, ok = 0; while (k < 31 && isNum(row[c + k])) { if (+row[c + k] === k + 1) ok++; k++; } return ok >= Math.max(2, k - 3) ? k : 0; };
+    const scan = (min, maxRow) => { const h = []; rows.forEach((row, r) => { if (r >= maxRow) return; for (let c = 0; c < row.length - 1; c++) { const n = run(row, c); if (n >= min) { h.push({ r, c, n }); break; } } }); return h; };
+    const col = i => { let t = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) t = String.fromCharCode(65 + (i - 1) % 26) + t; return t; };
+    const warnings = [];
+    let heads = scan(28, rows.length); if (!heads.length) heads = scan(2, 10).slice(0, 1);
+    if (!heads.length) return null;
+    const find = (names, upto) => { for (const name of [].concat(names)) { const t = nk(name); if (!t) continue; for (let r = 0; r <= upto; r++) { const c = rows[r].findIndex(x => nk(x) === t); if (c >= 0) return c; } } return -1; };
+    let nc = find([L.nameColumn, 'Staff', 'Karyawan', 'Nama Staff'], heads[0].r); if (nc < 0) nc = 1;
+    let rc = find(L.roleColumn, heads[0].r); if (rc < 0) rc = nc + 1;
+    const dateIn = (r0, r1) => { for (let r = r0; r <= r1; r++) for (const cell of rows[r]) { const m = cell.match(/(\d{1,2})\s+([^\s\d,]+)\s+(\d{4})/);
+      if (m) { const i = MN.findIndex(x => nk(x).slice(0, 3) === nk(m[2]).slice(0, 3)); if (i >= 0) return { m: i + 1, y: +m[3], d: new Date(+m[3], i, +m[1]) }; } } return null; };
+    const titleIn = (r0, r1) => { for (let r = r0; r <= r1; r++) for (const cell of rows[r]) { if (!cell) continue; const i = MN.findIndex(x => nk(x) === nk(cell)); if (i >= 0) return i + 1; } return 0; };
+    const hdrN = [L.nameColumn, 'Staff', 'Karyawan', 'Nama Staff', 'Nama'].map(nk), hdrR = nk(L.roleColumn);   // baris judul kolom = awal blok bulan berikutnya, bukan karyawan
+    const months = []; let prev = null, from = 0;
+    heads.forEach((h, k) => {
+      const dt = dateIn(from, h.r), tm = titleIn(from, h.r); let m = tm || (dt && dt.m) || 0, y = 0;
+      if (dt) { y = dt.y; if (tm && tm !== dt.m) y = [dt.y - 1, dt.y, dt.y + 1].reduce((a, c) => Math.abs(new Date(c, tm - 1, 15) - dt.d) < Math.abs(new Date(a, tm - 1, 15) - dt.d) ? c : a); }
+      if (!m && prev) m = prev.m % 12 + 1;
+      if (m && !y) y = prev ? prev.y + (m <= prev.m ? 1 : 0) : 0;
+      const stop = k + 1 < heads.length ? heads[k + 1].r : rows.length, people = []; let miss = 0, last = h.r;
+      for (let r = h.r + 1; r < stop; r++) {
+        const row = rows[r], name = row[nc] || '', role = row[rc] || '', days = Array.from({ length: h.n }, (_, i) => sym(row[h.c + i]));
+        if (hdrN.includes(nk(name)) || (hdrR && nk(role) === hdrR)) break;
+        if (name && (role || days.some(Boolean))) { people.push({ name, role, days }); miss = 0; last = r; } else if (people.length && ++miss >= 2) break;
+      }
+      for (let i = 0; i < h.n; i++) { const v = rows[h.r][h.c + i]; if (+v !== i + 1) warnings.push('Baris ' + (h.r + 1) + ', kolom ' + col(h.c + i) + ' (blok ' + (MN[m - 1] || '?') + (y ? ' ' + y : '') + '): angka tanggal terbaca "' + v + '", seharusnya ' + (i + 1) + '. Dibaca sebagai tanggal ' + (i + 1) + ' berdasarkan posisi kolom, tapi sebaiknya diperbaiki di sheet.'); }
+      months.push({ month: m, year: y, people }); if (m) prev = { m, y };  from = last + 1;
+    });
+    const legend = {}, lr = rows.findIndex(row => row.some(x => nk(x) === nk(L.legendColumn)));
+    if (lr >= 0) {
+      const lc = rows[lr].findIndex(x => nk(x) === nk(L.legendColumn));
+      for (let r = lr + 1; r < Math.min(rows.length, lr + 16); r++) for (const c of [lc, lc - 1, lc + 1]) {
+        if (c < 0) continue; const s = sym(rows[r][c]), l = rows[r][c + 1] || '';
+        if (s && l && !/^\d+$/.test(s) && s.length <= 4) { legend[nk(s)] = l; break; }
+      }
     }
-    if (dr < 0) return null;
-    const find = name => { const t = nk(name); for (let r = 0; r <= dr; r++) { const c = rows[r].findIndex(x => nk(x) === t); if (c >= 0) return c; } return -1; };
-    let nc = find(L.nameColumn); if (nc < 0) nc = 1;
-    let rc = find(L.roleColumn); if (rc < 0) rc = nc + 1;
-    const lc = find(L.legendColumn);
-    let month = 0, year = 0;
-    for (let r = 0; r <= dr && !month; r++) for (const cell of rows[r]) {
-      const m = cell.match(/(\d{1,2})\s+([^\s\d,]+)\s+(\d{4})/);
-      if (m) { const i = MN.findIndex(x => nk(x).slice(0, 3) === nk(m[2]).slice(0, 3)); if (i >= 0) { month = i + 1; year = +m[3]; break; } }
-    }
-    const people = [], legend = {};
-    for (let r = dr + 1; r < rows.length; r++) {
-      const row = rows[r], name = row[nc] || '';
-      if (name) people.push({ name, role: row[rc] || '', days: Array.from({ length: n }, (_, i) => sym(row[dc + i])) });
-      if (lc >= 0) { const s = sym(row[lc]), l = row[lc + 1] || ''; if (s && l) legend[nk(s)] = l; }
-    }
-    return { month, year, people, legend };
+    const now = new Date(), cur = months.find(m => m.year === now.getFullYear() && m.month === now.getMonth() + 1) || months[0];
+    return { months, legend, warnings, month: cur.month, year: cur.year, people: cur.people };   // month/year/people = bulan berjalan (kompatibel dengan demo)
   }
 
   function fromManual(m) {
     const toDays = d => Array.isArray(d) ? d.map(sym)
       : typeof d === 'string' ? Array.from(strip(d)).map(ch => /[.\s·]/.test(ch) ? '' : ch)
       : isObj(d) ? Object.keys(d).reduce((a, k) => { a[k - 1] = sym(d[k]); return a; }, []) : [];
-    return { month: +m.month || 0, year: +m.year || 0, legend: {}, people: (m.people || []).map(p => ({ name: p.name || '', role: p.role || '', days: toDays(p.days) })) };
+    const people = (m.people || []).map(p => ({ name: p.name || '', role: p.role || '', days: toDays(p.days) }));
+    return { month: +m.month || 0, year: +m.year || 0, legend: {}, people, months: [{ month: +m.month || 0, year: +m.year || 0, people }] };
+  }
+
+  // Gabungkan semua bulan jadi satu garis waktu berurutan: days[] diindeks dari tanggal pertama bulan paling awal.
+  function unify(ms, legend) {
+    ms = ms.slice().sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month));
+    const base = new Date(ms[0].year, ms[0].month - 1, 1), last = ms[ms.length - 1], end = new Date(last.year, last.month, 0), total = Math.round((end - base) / 86400000) + 1;
+    const people = [], idx = new Map();
+    ms.forEach(m => {
+      const off = Math.round((new Date(m.year, m.month - 1, 1) - base) / 86400000), dim = new Date(m.year, m.month, 0).getDate();
+      m.people.forEach(p => {
+        const k = nk(p.name); let o = idx.get(k); if (!o) { o = { name: p.name, role: p.role, days: new Array(total).fill('') }; idx.set(k, o); people.push(o); }
+        if (p.role) o.role = p.role; p.days.forEach((v, i) => { if (i < dim) o.days[off + i] = v; });
+      });
+    });
+    return { people, legend: legend || {}, base, end, months: ms.map(m => ({ year: m.year, month: m.month })) };
   }
 
   const DIR = SRC.replace(/[^\/?#]*(\?.*)?$/, '');                      // folder tempat jadwal-kerja.js
@@ -342,6 +412,7 @@
     const sh = host.shadowRoot || host.attachShadow({ mode: 'open' });
     const box = mount(sh, C), $ = s => sh.querySelector(s);
 
+    const calBtn = () => (C.calendar || {}).enabled === false ? '' : '<button class="cb" type="button" data-cal aria-haspopup="dialog" aria-label="' + esc(X.calendar) + '" title="' + esc(X.calendar) + '"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/></svg></button>';
     box.innerHTML = '<div class="card" id="card"><div class="top"><div class="ttl"><div class="lb" data-edit="texts.label">' + esc(X.label) + '</div><h2 id="title" data-edit="texts.title"></h2></div><div class="tr">' +
       (C.showViewAll ? '<button class="va" id="vall" type="button" data-viewall hidden></button>' : '') +
       (C.showSearch ? '<div class="search" data-edit="texts.searchPlaceholder"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
@@ -350,11 +421,17 @@
       '<div class="foot"><div class="who ' + (C.rolePosition === 'beside' ? 'beside' : 'below') + '"><div class="nm' + (C.badge && C.badge.trigger === 'hover' ? ' hover' : '') + '"><b id="name"></b>' +
       '<span class="bds" id="bds"></span></div><span id="role" data-edit="rolePosition"></span></div><div class="nav"><button class="tb" id="today" data-today data-edit="texts.todayButton" hidden>' + esc(X.todayButton) + '</button>' +
       '<button id="prev" data-w="-1" aria-label="' + esc(X.prevWeek) + '">&#8249;</button><span class="range" id="range"></span>' +
-      '<button id="next" data-w="1" aria-label="' + esc(X.nextWeek) + '">&#8250;</button></div></div></div>' +
-      '<div class="lv' + (C.uppercase ? ' up' : '') + '" id="lv" hidden></div></div>';
+      '<button id="next" data-w="1" aria-label="' + esc(X.nextWeek) + '">&#8250;</button>' + calBtn() + '</div></div></div>' +
+      '<div class="lv' + (C.uppercase ? ' up' : '') + '" id="lv" hidden><div class="lt" id="lt"></div><div class="ls" id="ls"></div></div><div class="jks" id="jks" hidden></div></div>';
 
     let tipT; let data = null, w0 = null, nW = 1, wi = 0, pi = 0, dead = false, lastKey = new Date().toDateString(), loaded = false, expanded = !!(C.list && C.list.startExpanded), lq = '';
     const virt = {};
+    let cp = false, view = '', selDay = null, flt = '', openRow = -1, animNext = '', lastView = '', lastInd = null, animT = 0;
+    const pins = new Set(); try { JSON.parse(localStorage.getItem(LS + 'pins') || '[]').forEach(n => pins.add(nk(n))); } catch (e) {}
+    const animOn = () => (C.animation || {}).enabled !== false && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const spd = () => { const v = +(C.animation || {}).speed; return v > 0 ? v : 1; };
+    if ((C.animation || {}).stagger != null) box.style.setProperty('--jk-stg', (+C.animation.stagger || 0) + 'ms');
+    box.style.setProperty('--jk-spd', spd());
 
     function resolve(code) {
       const v = sym(code); if (!v) return null;
@@ -364,9 +441,10 @@
       return s || virt[k] || (virt[k] = Object.assign({ key: k, label: (data && data.legend[k]) || v }, C.unknownShift));
     }
     const ws = d => addDays(sod(d), -((d.getDay() - C.weekStart + 7) % 7));
-    const todayWeek = () => {
-      const t = sod(new Date()), f = new Date(data.year, data.month - 1, 1), l = new Date(data.year, data.month, 0);
-      return C.startWeek === 'today' && t >= f && t <= l ? Math.round((ws(t) - w0) / WEEK) : 0;
+    const todayWeek = () => {                           // minggu hari ini (kalau di luar data: minggu terdekat)
+      if (C.startWeek !== 'today') return 0;
+      const t = sod(new Date()), c = t < data.base ? data.base : t > data.end ? data.end : t;
+      return Math.max(0, Math.min(nW - 1, Math.round((ws(c) - w0) / WEEK)));
     };
 
     // ---- label / badge ----
@@ -410,14 +488,14 @@
     // ---- minggu: header tanggal + bar shift ----
     function cellsFor(P, start) {
       const out = [];
-      for (let i = 0; i < 7; i++) { const d = addDays(start, i), inM = d.getFullYear() === data.year && d.getMonth() === data.month - 1; out.push({ inM, s: inM ? resolve(P.days[d.getDate() - 1]) : null }); }
+      for (let i = 0; i < 7; i++) { const d = addDays(start, i), inM = inMonth(d); out.push({ inM, s: inM ? resolve(valAt(P, d)) : null }); }
       return out;
     }
-    function headHTML(start, off, today) {
+    function headHTML(start, off, today, pickable) {
       let h = '';
       for (let i = 0; i < 7; i++) {
-        const d = addDays(start, i), inM = d.getFullYear() === data.year && d.getMonth() === data.month - 1;
-        h += '<div class="d' + (inM ? '' : ' out') + (C.highlightToday && d.getTime() === today.getTime() ? ' today' : '') + '" style="grid-column:' + (i + 1 + off) + '"><span class="dn" data-edit="texts.dayNames">' +
+        const d = addDays(start, i), inM = inMonth(d), t = d.getTime();
+        h += '<div class="d' + (inM ? '' : ' out') + (C.highlightToday && t === today.getTime() ? ' today' : '') + (pickable && selDay && t === selDay.getTime() ? ' sel' : '') + '" style="grid-column:' + (i + 1 + off) + '"' + (pickable && inM ? ' data-day="' + t + '"' : '') + '><span class="dn" data-edit="texts.dayNames">' +
           esc(X.dayNames[d.getDay()]) + '</span><b class="dt" data-edit="dateFormat">' + esc(fmt(d, C.dateFormat, X)) + '</b></div>';
       }
       return h;
@@ -429,7 +507,7 @@
         if (!s) { if (!list && X.emptyDay && cells[i].inM) h += '<div class="em" style="grid-column:' + (i + 1 + off) + '">' + esc(X.emptyDay) + '</div>'; i++; continue; }
         let j = i; while (C.mergeSameShift && j + 1 < 7 && cells[j + 1].s === s) j++;
         const span = j - i + 1, a = fmt(addDays(start, i), '{DD} {MMM}', X), b = fmt(addDays(start, j), '{DD} {MMM}', X), si = C.shifts.indexOf(s);
-        h += '<div class="bar' + (span === 1 && String(s.label).length > C.compactLabelChars ? ' s1' : '') + '" data-edit="' + (si >= 0 ? 'shifts.' + si + '.label' : 'unknownShift.bg') + '" style="grid-column:' + (i + 1 + off) + '/span ' + span +
+        h += '<div class="bar' + (span === 1 && String(s.label).length > C.compactLabelChars ? ' s1' : '') + '" data-edit="' + (si >= 0 ? 'shifts.' + si + '.label' : 'unknownShift.bg') + '" style="grid-column:' + (i + 1 + off) + '/span ' + span + ';--i:' + i +
           ';background:' + esc(s.bg) + ';color:' + esc(s.color) + '" title="' + esc(s.label + (s.time ? ' (' + s.time + ')' : '') + ' · ' + (a === b ? a : a + ' - ' + b)) + '"><span>' + esc(s.label) + '</span>' +
           (!list && C.showTime && s.time ? '<small>' + esc(s.time) + '</small>' : '') + '</div>';
         i = j + 1;
@@ -438,77 +516,288 @@
     }
     function navHTML(start) {
       return '<button data-w="-1" aria-label="' + esc(X.prevWeek) + '"' + (wi <= 0 ? ' disabled' : '') + '>&#8249;</button><span class="range">' + esc(fmt(start, '{DD} {MMM}', X) + ' - ' + fmt(addDays(start, 6), '{DD} {MMM} {YYYY}', X)) +
-        '</span><button data-w="1" aria-label="' + esc(X.nextWeek) + '"' + (wi >= nW - 1 ? ' disabled' : '') + '>&#8250;</button>' + (C.showTodayButton && wi !== todayWeek() ? '<button class="tb" data-today>' + esc(X.todayButton) + '</button>' : '');
+        '</span><button data-w="1" aria-label="' + esc(X.nextWeek) + '"' + (wi >= nW - 1 ? ' disabled' : '') + '>&#8250;</button>' + calBtn() + (C.showTodayButton && wi !== todayWeek() ? '<button class="tb" data-today>' + esc(X.todayButton) + '</button>' : '');
     }
 
-    // ---- daftar semua karyawan (View All): header tanggal sticky, daftar bisa di-scroll ----
-    function renderList(start, today) {
-      const L = C.list || {}, lv = $('#lv'), keep = lv.scrollTop, t = nk(lq);
-      const rows = data.people.map((p, i) => ({ p, i })).filter(o => !t || nk(o.p.name).includes(t) || nk(o.p.role).includes(t));
-      let h = '<div class="li"><div class="lh"><div class="lnav">' + navHTML(start) + '</div>' + headHTML(start, 1, today) + '</div>';
-      h += rows.length ? rows.map(o => { const ns = nameStyle(o.p.name), bd = L.showBadges !== false ? badgeHTML(o.p, true) : '';
-        return '<div class="lr"><div class="ln"><b class="' + ns.cls + '" style="' + esc(ns.style) + '" data-pick="' + o.i + '" data-edit="person:' + esc(o.p.name) + '">' + esc(o.p.name) + '</b>' +
-          (bd ? '<span class="bds">' + bd + '</span>' : '') + (L.showRole ? '<small>' + esc(o.p.role) + '</small>' : '') + '</div>' + barsHTML(cellsFor(o.p, start), start, 1, true) + '</div>'; }).join('')
-        : '<div class="msg">' + esc(X.noPerson) + '</div>';
-      lv.innerHTML = h + '</div>'; fixImgs(lv); lv.style.maxHeight = L.height || '380px'; lv.style.setProperty('--lc', L.nameWidth || '240px'); lv.scrollTop = keep;
+    // ---- helper v5: HP / hari / filter / pin / live ----
+    const trc = new WeakMap(), tr = s => { if (!s) return null; if (!trc.has(s)) trc.set(s, parseTime(s.time)); return trc.get(s); };
+    const hasTimes = () => C.shifts.some(s => tr(s));
+    const isOff = s => !!s && (s.key === 'off' || nk(s.label) === 'off');
+    const inMonth = d => !!data && d >= data.base && d <= data.end;                   // tanggal ada di rentang data (semua bulan)
+    const valAt = (P, d) => P.days[Math.round((sod(d) - data.base) / 86400000)];
+    const shiftOn = (P, d) => inMonth(d) ? resolve(valAt(P, d)) : null;
+    const shortLbl = s => s.short || String(s.label).replace(/^shift\s+/i, '').slice(0, 5);
+    const measure = () => { const w = box.clientWidth, n = w > 0 && w < (+(C.responsive || {}).breakpoint || 640); if (n !== cp) { cp = n; return true; } return false; };
+    const curView = () => { let v = view || (C.list || {}).view || 'auto'; if (v === 'timeline') v = 'time'; if (v === 'auto') v = cp ? 'day' : 'week'; if (v === 'time' && !hasTimes()) v = cp ? 'day' : 'week'; return v; };
+    function fixSel() {                                   // hari terpilih harus ada di minggu yang tampil dan di dalam bulan
+      const start = addDays(w0, wi * 7), t = sod(new Date());
+      if (selDay && selDay >= start && selDay <= addDays(start, 6) && inMonth(selDay)) return;
+      const days = Array.from({ length: 7 }, (_, i) => addDays(start, i)).filter(inMonth);
+      selDay = days.find(d => d.getTime() === t.getTime()) || (selDay && days.find(d => d.getDay() === selDay.getDay())) || days[0] || start;
     }
+    function isLive(P) {                                  // sedang bertugas (hanya jika hari terpilih = hari ini dan shift punya jam)
+      if ((C.live || {}).enabled === false || !selDay) return false;
+      const now = new Date(), t0 = sod(now), nm = now.getHours() * 60 + now.getMinutes();
+      if (selDay.getTime() !== t0.getTime()) return false;
+      const a = tr(shiftOn(P, t0)); if (a && nm >= a.s && nm < a.e) return true;
+      const b = tr(shiftOn(P, addDays(t0, -1))); return !!(b && b.e > 1440 && nm + 1440 < b.e);
+    }
+    const starSvg = on => '<svg viewBox="0 0 24 24" width="16" height="16" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9-4.3-4.1 5.9-.8z"/></svg>';
+    const isPinned = i => pins.has(nk(data.people[i].name));
+    const pinBtn = i => { if ((C.pin || {}).enabled === false) return ''; const on = isPinned(i), t = on ? X.unpin : X.pin;
+      return '<button class="pinb' + (on ? ' on' : '') + '" type="button" data-pin="' + i + '" aria-pressed="' + on + '" title="' + esc(t) + '" aria-label="' + esc(t) + '">' + starSvg(on) + '</button>'; };
+    function togglePin(i) { const k = nk(data.people[i].name); pins.has(k) ? pins.delete(k) : pins.add(k); try { localStorage.setItem(LS + 'pins', JSON.stringify([...pins])); } catch (e) {} update(); }
+    const pill = (s, cls, tm) => { const si = C.shifts.indexOf(s);
+      return '<div class="bar ' + (cls || '') + '" data-edit="' + (si >= 0 ? 'shifts.' + si + '.label' : 'unknownShift.bg') + '" style="background:' + esc(s.bg) + ';color:' + esc(s.color) + '" title="' + esc(s.label + (s.time ? ' (' + s.time + ')' : '')) + '"><span>' + esc(s.label) + '</span>' + (tm && s.time ? '<small>' + esc(s.time) + '</small>' : '') + '</div>'; };
+    function nameHTML(o, dayLike) {
+      const L = C.list || {}, P = o.p, ns = nameStyle(P.name), bd = L.showBadges !== false ? badgeHTML(P, true) : '', exp = cp || L.clickName === 'expand', pk = !exp && L.clickName !== 'none';
+      return pinBtn(o.i) + '<div class="nb"><div class="n1">' + (isLive(P) ? '<i class="lvd" title="' + esc(X.live) + '"></i>' : '') + '<b class="' + ns.cls + '" style="' + esc(ns.style) + '"' + (pk ? ' data-pick="' + o.i + '"' : '') + ' data-edit="person:' + esc(P.name) + '">' + esc(P.name) + '</b>' +
+        (bd ? '<span class="bds">' + bd + '</span>' : '') + '</div>' + ((L.showRole || (dayLike && C.showRole !== false)) && P.role ? '<small>' + esc(P.role) + '</small>' : '') + '</div>';
+    }
+    const emptyHTML = () => '<div class="msg">' + esc(X.noPerson) + '</div>';
+    const skeletonHTML = () => (C.skeleton === false || !animOn()) ? '<div class="msg">' + esc(X.loading) + '</div>' : '<div class="sk" aria-label="' + esc(X.loading) + '"><i></i><i></i><i></i><i></i></div>';
+
+    function weekMini(o) {                                // jadwal 7 hari orang itu (dibuka dari baris di mode per hari)
+      const start = addDays(w0, wi * 7), today = sod(new Date());
+      return '<div class="dd"><div class="wm">' + Array.from({ length: 7 }, (_, k) => { const d = addDays(start, k), s = shiftOn(o.p, d), t = d.getTime();
+        return '<div class="wc' + (inMonth(d) ? '' : ' out') + (t === today.getTime() ? ' today' : '') + (selDay && t === selDay.getTime() ? ' sel' : '') + '"><span>' + esc(X.dayNames[d.getDay()].slice(0, 3)) + '</span><b>' + d.getDate() + '</b>' +
+          (s ? '<i class="mp" style="background:' + esc(s.bg) + ';color:' + esc(s.color) + '" title="' + esc(s.label) + '">' + esc(shortLbl(s)) + '</i>' : '<i class="mp none">&ndash;</i>') + '</div>'; }).join('') +
+        '</div><button class="ow" type="button" data-pick="' + o.i + '">' + esc(X.openWeek) + ' &#8250;</button></div>';
+    }
+    function dayHTML(rows) {
+      const exp = cp || (C.list || {}).clickName === 'expand';
+      return '<div class="dl">' + (rows.length ? rows.map((o, n) => { const s = o.s, open = exp && openRow === o.i;
+        return '<div class="dw' + (open ? ' open' : '') + '" data-k="' + o.i + '" style="--i:' + Math.min(n, 14) + '"><div class="dr"' + (exp ? ' data-xp="' + o.i + '" role="button" tabindex="0" aria-expanded="' + open + '"' : '') + '><div class="dn1">' + nameHTML(o, true) + '</div>' +
+          '<div class="dp">' + (s ? pill(s, '', true) : '<div class="dnone">&ndash;</div>') + '</div>' + (exp ? '<i class="chev"></i>' : '') + '</div>' + (open ? weekMini(o) : '') + '</div>'; }).join('') : emptyHTML()) + '</div>';
+    }
+    function timelineHTML(rows) {
+      const ts = C.shifts.map(tr).filter(Boolean); let mn = Math.min(...ts.map(t => t.s)), mx = Math.max(...ts.map(t => t.e)); mn = Math.floor(mn / 60) * 60; mx = Math.ceil(mx / 60) * 60;
+      const n = Math.max(1, (mx - mn) / 60), pos = m => (m - mn) / (mx - mn) * 100;
+      let ticks = ''; for (let k = 0; k <= n; k++) ticks += '<span class="tk' + (k === 0 ? ' f' : '') + '" style="left:' + (k / n * 100) + '%">' + pad((mn / 60 + k) % 24) + '</span>';
+      const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(); let nl = '';
+      if (selDay.getTime() === sod(now).getTime()) { const m = nm >= mn ? nm : nm + 1440; if (m >= mn && m <= mx) nl = '<i class="nowl" style="left:' + pos(m) + '%"></i>'; }
+      const cell = o => { const s = o.s; if (!s) return ''; const t = tr(s);
+        if (!t) return '<span class="tchip" style="background:' + esc(s.bg) + ';color:' + esc(s.color) + '">' + esc(shortLbl(s)) + '</span>';
+        const l = pos(t.s), w = pos(t.e) - l; return '<div class="tbar" style="left:' + l + '%;width:' + w + '%;background:' + esc(s.bg) + ';color:' + esc(s.color) + '" title="' + esc(s.label + ' (' + s.time + ')') + '"><span>' + esc(shortLbl(s)) + '</span><small>' + esc(s.time) + '</small></div>'; };
+      return '<div class="tl" style="--n:' + n + '"><div class="tlh"><div class="tlc"></div><div class="tlt">' + ticks + nl + '</div></div>' +
+        (rows.length ? rows.map((o, k) => '<div class="tlr" data-k="' + o.i + '" style="--i:' + Math.min(k, 14) + '"><div class="tlc">' + nameHTML(o, true) + '</div><div class="tlt">' + cell(o) + nl + '</div></div>').join('') : emptyHTML()) + '</div>';
+    }
+    function tableHTML(rows, start, today) {
+      return '<div class="li"><div class="lh"><div class="lnav">' + navHTML(start) + '</div>' + headHTML(start, 1, today, true) + '</div>' +
+        (rows.length ? rows.map((o, n) => '<div class="lr" data-k="' + o.i + '" style="--i:' + Math.min(n, 14) + '"><div class="ln">' + nameHTML(o, false) + '</div>' + barsHTML(cellsFor(o.p, start), start, 1, true) + '</div>').join('') : emptyHTML()) + '</div>';
+    }
+    function dayChips(start) {
+      const today = sod(new Date()); let h = '<div class="dch"><i class="ind"></i>';
+      for (let i = 0; i < 7; i++) { const d = addDays(start, i), t = d.getTime();
+        h += '<button type="button" class="dc' + (selDay.getTime() === t ? ' sel' : '') + (t === today.getTime() ? ' today' : '') + '" data-day="' + t + '"' + (inMonth(d) ? '' : ' disabled') + '><span>' + esc(X.dayNames[d.getDay()].slice(0, 3)) + '</span><b>' + d.getDate() + '</b></button>'; }
+      return h + '</div>';
+    }
+    function placeInd() {                                 // penanda hari terpilih meluncur dari posisi sebelumnya
+      const ind = $('#lt .ind'), cur = $('#lt .dc.sel'); if (!ind || !cur) { lastInd = null; return; }
+      const l = cur.offsetLeft, w = cur.offsetWidth;
+      if (lastInd && animOn()) { ind.style.transition = 'none'; ind.style.transform = 'translateX(' + lastInd.l + 'px)'; ind.style.width = lastInd.w + 'px'; void ind.offsetWidth; ind.style.transition = ''; }
+      ind.style.transform = 'translateX(' + l + 'px)'; ind.style.width = w + 'px'; lastInd = { l, w };
+    }
+    function toolbarHTML(start, v, cnt) {
+      const L = C.list || {}, views = [['week', X.viewWeek, 'texts.viewWeek'], ['day', X.viewDay, 'texts.viewDay']].concat(hasTimes() ? [['time', X.viewTimeline, 'texts.viewTimeline']] : []);
+      let h = '<div class="lt1">' + (L.viewSwitch !== false && views.length > 1 ? '<div class="seg" role="tablist">' + views.map(a => '<button type="button" role="tab" class="' + (v === a[0] ? 'on' : '') + '" aria-selected="' + (v === a[0]) + '" data-view="' + a[0] + '" data-edit="' + a[2] + '">' + esc(a[1]) + '</button>').join('') + '</div>' : '<span></span>') +
+        (v !== 'week' ? '<div class="lnav2">' + navHTML(start) + '</div>' : '') + '</div>';
+      const sOn = (C.summary || {}).enabled !== false, fOn = (C.filters || {}).enabled !== false;
+      if (sOn || fOn) {
+        const isT = selDay.getTime() === sod(new Date()).getTime(), chip = (k, l, n, bg) => '<button type="button" class="ch' + (flt === k ? ' on' : '') + '" data-f="' + esc(k) + '">' + (bg ? '<span class="sw" style="background:' + esc(bg) + '"></span>' : '') + esc(l) + '<i>' + n + '</i></button>';
+        h += '<div class="sr">' + (sOn ? '<div class="sum" data-edit="texts.summary"><i class="sdot"></i><span>' + esc(String(X.summary).replace(/\{day\}/g, isT ? X.todayLabel : fmt(selDay, '{dddd}, {DD} {MMM}', X)).replace(/\{on\}/g, cnt.on).replace(/\{off\}/g, cnt.off)) + '</span></div>' : '') +
+          (fOn ? '<div class="chs">' + chip('', X.all, cnt.all, '') + C.shifts.filter(s => cnt.by[s.key]).map(s => chip(s.key, shortLbl(s), cnt.by[s.key], s.bg)).join('') + '</div>' : '') + '</div>';
+      }
+      return h + (v !== 'week' ? dayChips(start) : '');
+    }
+
+    // ---- daftar semua karyawan (View All): tampilan minggu (tabel) / hari / timeline ----
+    function renderList(start, today) {
+      const L = C.list || {}, ls = $('#ls'), lt = $('#lt'), keep = ls.scrollTop, t = nk(lq), v = curView();
+      fixSel();
+      const all = data.people.map((p, i) => ({ p, i, s: shiftOn(p, selDay) })), cnt = { all: 0, on: 0, off: 0, by: {} };
+      all.forEach(o => { if (!o.s) return; cnt.all++; if (isOff(o.s)) cnt.off++; else cnt.on++; cnt.by[o.s.key] = (cnt.by[o.s.key] || 0) + 1; });
+      if (flt && !cnt.by[flt]) flt = '';
+      const rows = all.filter(o => (!t || nk(o.p.name).includes(t) || nk(o.p.role).includes(t)) && (!flt || (o.s && o.s.key === flt)))
+        .map((o, n) => ({ o, n })).sort((a, b) => (isPinned(b.o.i) ? 1 : 0) - (isPinned(a.o.i) ? 1 : 0) || a.n - b.n).map(x => x.o);
+      lt.innerHTML = toolbarHTML(start, v, cnt); placeInd();
+      ls.innerHTML = v === 'week' ? tableHTML(rows, start, today) : v === 'time' ? timelineHTML(rows) : dayHTML(rows);
+      fixImgs(ls); ls.style.maxHeight = cp ? (L.heightCompact || 'none') : (L.height || '380px'); ls.style.setProperty('--lc', cp ? '136px' : (L.nameWidth || '240px')); ls.scrollTop = keep;
+      lv_sync(v);
+    }
+    const lv_sync = v => { const lv = $('#lv'); lv.dataset.v = v; };
+    function agendaHTML(P, start, today) {                // HP: jadwal 1 orang per hari, ke bawah
+      let h = '';
+      for (let i = 0; i < 7; i++) { const d = addDays(start, i), m = inMonth(d), s = m ? resolve(valAt(P, d)) : null; if (!m) continue;   // hari di luar bulan tidak ditampilkan
+        h += '<div class="ar' + (m ? '' : ' out') + (C.highlightToday && d.getTime() === today.getTime() ? ' today' : '') + '" style="--i:' + i + '"><div class="ad"><span class="dn" data-edit="texts.dayNames">' + esc(X.dayNames[d.getDay()]) + '</span><b class="dt" data-edit="dateFormat">' + esc(fmt(d, C.dateFormat, X)) + '</b></div>' +
+          (s ? pill(s, '', C.showTime) : '<div class="anone">' + (m ? esc(X.emptyDay || '–') : '') + '</div>') + '</div>'; }
+      return h;
+    }
+
+    // ---- animasi ----
+    function snapRows() {
+      const ls = $('#ls'); if (!ls || $('#lv').hidden) return null; const top = ls.getBoundingClientRect().top, m = new Map();
+      ls.querySelectorAll('[data-k]').forEach(el => m.set(el.dataset.k, el.getBoundingClientRect().top - top)); return m.size ? m : null;
+    }
+    function play(an, snap, h0, modeChanged, target) {
+      if (!animOn()) return;
+      const sp = spd(), ease = 'cubic-bezier(.3,.8,.3,1)';
+      if (an) { ['in', 'l', 'r', 'dy'].forEach(c => target.classList.remove('a-' + c)); void target.offsetWidth; target.classList.add('a-' + an); clearTimeout(animT); animT = setTimeout(() => target.classList.remove('a-' + an), 1500 / sp); }
+      if (snap) {
+        const ls = $('#ls'), top = ls.getBoundingClientRect().top;
+        ls.querySelectorAll('[data-k]').forEach(el => { const o = snap.get(el.dataset.k), t = el.getBoundingClientRect().top - top;
+          if (o == null) el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260 / sp, easing: ease });
+          else if (Math.abs(o - t) > 1) el.animate([{ transform: 'translateY(' + (o - t) + 'px)' }, { transform: 'none' }], { duration: 300 / sp, easing: ease }); });
+      }
+      if (modeChanged && an === 'in' && h0) {
+        const card = $('#card'), h1 = card.offsetHeight;
+        if (Math.abs(h1 - h0) > 4 && card.animate) { card.style.overflow = 'hidden'; const a = card.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 340 / sp, easing: ease }); a.onfinish = a.oncancel = () => { card.style.overflow = ''; }; }
+      }
+    }
+    // ---- kalender lompat tanggal: pilih tahun / bulan / hari ----
+    let calClose = null;
+    function goTo(d) {
+      if (!data) return; d = sod(d); if (d < data.base) d = data.base; if (d > data.end) d = data.end;
+      const nw = Math.round((ws(d) - w0) / WEEK), old = wi; selDay = d; wi = nw; openRow = -1; animNext = nw > old ? 'r' : nw < old ? 'l' : 'dy'; update();
+    }
+    function openCal() {
+      if ((C.calendar || {}).enabled === false || !data) return;
+      if (calClose) { calClose(); return; }
+      hideTip(); closeSugg();
+      const min = data.base, max = data.end, t0 = sod(new Date()), P = data.people[pi], vs = addDays(w0, wi * 7);
+      let foc = expanded && selDay ? selDay : addDays(vs, 3); if (foc < min) foc = min; if (foc > max) foc = max;
+      const st = { y: foc.getFullYear(), m: foc.getMonth(), mode: 'day' }, y0 = min.getFullYear(), y1 = max.getFullYear();
+      const hasM = (y, m) => new Date(y, m + 1, 0) >= min && new Date(y, m, 1) <= max;
+      const ov = document.createElement('div'); ov.className = 'ov cov'; ov.innerHTML = '<div class="cal" role="dialog" aria-modal="true" aria-label="' + esc(X.calendar) + '"></div>';
+      box.appendChild(ov); const cal = ov.firstChild;
+      const nav = (dir, off) => '<button type="button" class="cl-n" data-cn="' + dir + '"' + (off ? ' disabled' : '') + ' aria-label="' + (dir < 0 ? esc(X.prevWeek) : esc(X.nextWeek)) + '">' + (dir < 0 ? '&#8249;' : '&#8250;') + '</button>';
+      function render() {
+        let h = '';
+        if (st.mode === 'day') {
+          const prevOff = !hasM(st.m ? st.y : st.y - 1, (st.m + 11) % 12), nextOff = !hasM(st.m < 11 ? st.y : st.y + 1, (st.m + 1) % 12);
+          h += '<div class="cl-h">' + nav(-1, prevOff) + '<button type="button" class="cl-t" data-ct="month">' + esc(X.monthNames[st.m] + ' ' + st.y) + '<i></i></button>' + nav(1, nextOff) + '</div><div class="cl-g">';
+          for (let i = 0; i < 7; i++) h += '<span class="cl-w">' + esc(X.dayNames[(C.weekStart + i) % 7].slice(0, 3)) + '</span>';
+          const first = new Date(st.y, st.m, 1), g0 = addDays(first, -((first.getDay() - C.weekStart + 7) % 7));
+          for (let i = 0; i < 42; i++) {
+            const d = addDays(g0, i), t = d.getTime(), ok = d >= min && d <= max, s = !expanded && P && ok ? shiftOn(P, d) : null;
+            h += '<button type="button" class="cl-d' + (d.getMonth() !== st.m ? ' oth' : '') + (t === t0.getTime() ? ' today' : '') + (d >= vs && d <= addDays(vs, 6) ? ' wk' : '') + (expanded && selDay && t === selDay.getTime() ? ' sel' : '') + '" data-cd="' + t + '"' + (ok ? '' : ' disabled') + '><span>' + d.getDate() + '</span>' +
+              (s ? '<i class="cl-dot" style="background:' + esc(s.bg) + '"></i>' : '') + '</button>';
+          }
+          h += '</div>';
+        } else if (st.mode === 'month') {
+          h += '<div class="cl-h">' + nav(-1, st.y <= y0) + '<button type="button" class="cl-t" data-ct="year">' + st.y + '<i></i></button>' + nav(1, st.y >= y1) + '</div><div class="cl-p">';
+          for (let m = 0; m < 12; m++) h += '<button type="button" class="cl-m' + (st.y === t0.getFullYear() && m === t0.getMonth() ? ' today' : '') + (st.y === foc.getFullYear() && m === foc.getMonth() ? ' on' : '') + '" data-cm="' + m + '"' + (hasM(st.y, m) ? '' : ' disabled') + '>' + esc(X.monthNames[m].slice(0, 3)) + '</button>';
+          h += '</div>';
+        } else {
+          h += '<div class="cl-h"><span class="cl-t static">' + y0 + ' &ndash; ' + y1 + '</span></div><div class="cl-p">';
+          for (let y = y0; y <= y1; y++) h += '<button type="button" class="cl-m' + (y === t0.getFullYear() ? ' today' : '') + (y === st.y ? ' on' : '') + '" data-cy="' + y + '">' + y + '</button>';
+          h += '</div>';
+        }
+        cal.innerHTML = h + '<div class="cl-f"><button type="button" class="cl-b pri" data-cdt>' + esc(X.todayButton) + '</button><button type="button" class="cl-b" data-cclose>' + esc(X.closeCal) + '</button></div>';
+      }
+      const focusDay = ts => { const el = cal.querySelector(ts ? '[data-cd="' + ts + '"]' : '.cl-d.sel, .cl-d.today:not(:disabled), .cl-d.wk:not(:disabled), .cl-d:not(:disabled):not(.oth)'); if (el && !el.disabled) el.focus({ preventScroll: true }); };
+      const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+      const close = () => { document.removeEventListener('keydown', onKey, true); ov.remove(); calClose = null; const b = box.querySelector('[data-cal]'); if (b) b.focus({ preventScroll: true }); };
+      calClose = close; document.addEventListener('keydown', onKey, true);
+      ov.addEventListener('click', e => {
+        e.stopPropagation(); const t = e.target;
+        if (t === ov || t.closest('[data-cclose]')) return close();
+        const cn = t.closest('[data-cn]'), ct = t.closest('[data-ct]'), cm = t.closest('[data-cm]'), cy = t.closest('[data-cy]'), cd = t.closest('[data-cd]');
+        if (cn && !cn.disabled) { const k = +cn.dataset.cn; if (st.mode === 'day') { st.m += k; if (st.m < 0) { st.m = 11; st.y--; } if (st.m > 11) { st.m = 0; st.y++; } } else st.y += k; render(); }
+        else if (ct) { st.mode = ct.dataset.ct; render(); }
+        else if (cm && !cm.disabled) { st.m = +cm.dataset.cm; st.mode = 'day'; render(); focusDay(); }
+        else if (cy) { st.y = +cy.dataset.cy; st.mode = 'month'; if (!hasM(st.y, st.m)) { const m = [...Array(12).keys()].find(m => hasM(st.y, m)); if (m != null) st.m = m; } render(); }
+        else if (cd && !cd.disabled) { close(); goTo(new Date(+cd.dataset.cd)); }
+        else if (t.closest('[data-cdt]')) { close(); goTo(new Date()); }
+      });
+      ov.addEventListener('keydown', e => {                       // panah: pindah hari (Atas/Bawah = 7 hari)
+        const cd = e.target.closest && e.target.closest('[data-cd]'), k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]; if (!cd || !k) return;
+        e.preventDefault(); const nd = addDays(new Date(+cd.dataset.cd), k); if (nd < min || nd > max) return;
+        st.y = nd.getFullYear(); st.m = nd.getMonth(); render(); focusDay(nd.getTime());
+      });
+      render(); focusDay();
+    }
+    const go = dir => { wi += dir; animNext = dir > 0 ? 'r' : 'l'; update(); };
 
     function update() {
       if (dead) return;
       const nameEl = $('#name'), roleEl = $('#role'), grid = $('#grid'), card = $('#card'), single = $('#single'), lv = $('#lv'), va = $('#vall');
+      measure(); card.classList.toggle('cp', cp); box.classList.toggle('an', animOn()); grid.classList.toggle('ag', cp);
       if (!data || !data.people.length) {
         $('#title').textContent = ''; single.hidden = false; lv.hidden = true; card.classList.remove('ex'); if (va) va.hidden = true;
-        grid.innerHTML = '<div class="msg">' + esc(loaded ? X.noData : X.loading) + '</div>';
+        grid.innerHTML = loaded ? '<div class="msg">' + esc(X.noData) + '</div>' : skeletonHTML();
         nameEl.textContent = ''; roleEl.textContent = ''; $('#bds').innerHTML = ''; $('#range').textContent = ''; $('#prev').disabled = $('#next').disabled = true; $('#today').hidden = true; return;
       }
       if (va) { va.hidden = false; va.textContent = expanded ? X.collapse : X.viewAll; }
       wi = Math.max(0, Math.min(nW - 1, wi));
       const P = data.people[pi] || data.people[0], start = addDays(w0, wi * 7), today = sod(new Date());
       $('#title').textContent = fmt(addDays(start, 3), X.title, X);
+      const key = expanded ? 'x' + curView() : 's', an = animNext, snap = !an && expanded && key === lastView ? snapRows() : null, h0 = card.offsetHeight; animNext = '';
       card.classList.toggle('ex', expanded); single.hidden = expanded; lv.hidden = !expanded;
-      if (expanded) { renderList(start, today); return; }
-      grid.innerHTML = headHTML(start, 0, today) + barsHTML(cellsFor(P, start), start, 0, false);
-      const ns = nameStyle(P.name);
-      nameEl.className = ns.cls; nameEl.style.cssText = ns.style; nameEl.textContent = P.name; nameEl.setAttribute('data-edit', 'person:' + P.name);
-      roleEl.textContent = C.showRole ? P.role : ''; renderBadges(P);
-      $('#range').textContent = fmt(start, '{DD} {MMM}', X) + ' - ' + fmt(addDays(start, 6), '{DD} {MMM} {YYYY}', X);
-      $('#prev').disabled = wi <= 0; $('#next').disabled = wi >= nW - 1; $('#today').hidden = !(C.showTodayButton && wi !== todayWeek());
+      if (expanded) renderList(start, today);
+      else {
+        grid.innerHTML = cp ? agendaHTML(P, start, today) : headHTML(start, 0, today) + barsHTML(cellsFor(P, start), start, 0, false);
+        const ns = nameStyle(P.name);
+        nameEl.className = ns.cls; nameEl.style.cssText = ns.style; nameEl.textContent = P.name; nameEl.setAttribute('data-edit', 'person:' + P.name);
+        roleEl.textContent = C.showRole ? P.role : ''; renderBadges(P);
+        $('#range').textContent = fmt(start, '{DD} {MMM}', X) + ' - ' + fmt(addDays(start, 6), '{DD} {MMM} {YYYY}', X);
+        $('#prev').disabled = wi <= 0; $('#next').disabled = wi >= nW - 1; $('#today').hidden = !(C.showTodayButton && wi !== todayWeek());
+      }
+      const modeChanged = key !== lastView; lastView = key;
+      play(an, snap, h0, modeChanged, expanded ? $('#ls') : grid);
     }
 
     function setData(d) {
       const t = new Date(), p = DT.period || {}, prev = data && data.people[pi] && data.people[pi].name;
-      d.month = +p.month || d.month || t.getMonth() + 1; d.year = +p.year || d.year || t.getFullYear();
-      data = d;
-      const f = new Date(d.year, d.month - 1, 1), l = new Date(d.year, d.month, 0);
-      w0 = ws(f); nW = Math.round((ws(l) - w0) / WEEK) + 1;
+      const ms = (d.months && d.months.length ? d.months : [{ month: d.month, year: d.year, people: d.people }]).map(m => Object.assign({}, m));
+      if (ms.length === 1) { ms[0].month = +p.month || ms[0].month || t.getMonth() + 1; ms[0].year = +p.year || ms[0].year || t.getFullYear(); }
+      else ms.forEach(m => { if (!m.month) m.month = t.getMonth() + 1; if (!m.year) m.year = t.getFullYear(); });
+      data = unify(ms, d.legend);
+      w0 = ws(data.base); nW = Math.round((ws(data.end) - w0) / WEEK) + 1;
       if (!loaded || prev == null) {
         let want = ''; try { want = new URLSearchParams(location.search).get(C.urlParam) || ''; } catch (e) {}
         if (!want && C.rememberPerson) try { want = localStorage.getItem(LS + 'person') || ''; } catch (e) {}
         want = want || C.defaultPerson;
-        const i = want ? d.people.findIndex(p => nk(p.name).includes(nk(want))) : -1;
+        const i = want ? data.people.findIndex(p => nk(p.name).includes(nk(want))) : -1;
         pi = i >= 0 ? i : 0; wi = todayWeek();
-      } else { const i = d.people.findIndex(p => p.name === prev); pi = i >= 0 ? i : 0; }
-      loaded = true; update();
+      } else { const i = data.people.findIndex(p => p.name === prev); pi = i >= 0 ? i : 0; }
+      if (!loaded) animNext = 'in'; loaded = true; update();
     }
 
+    // sumber data yang sedang dipakai: 'sheet' (baru dari Google Sheet) | 'cache' (salinan tersimpan, sheet gagal) | 'manual' (data cadangan di config)
+    function setStatus(source, reason, d) {
+      const months = d && d.months ? d.months.map(m => (X.monthNames[m.month - 1] || '?').slice(0, 3) + ' ' + m.year).join(', ') : '';
+      const st = { source, reason: reason || '', months, url: sheetUrlOf(DT), time: new Date().toLocaleTimeString(), version: 6 };
+      try { window.JadwalKerjaStatus = st; host.dispatchEvent(new CustomEvent('jadwalkerja:status', { detail: st })); console.info('[Jadwal Kerja v6] Sumber data: ' + source + (months ? ' (' + months + ')' : '') + (reason ? ' | ' + reason : '')); } catch (e) {}
+      const el = $('#jks'); if (!el) return;
+      const on = (DT.showStatus === true) || /[?&#]jkdebug\b/.test((location.search || '') + (location.hash || ''));
+      el.hidden = !on; el.className = 'jks' + (source === 'sheet' ? '' : ' bad');
+      el.textContent = source === 'sheet' ? 'Sumber data: Google Sheet (' + months + '), dimuat ' + st.time
+        : '\u26A0 ' + (source === 'cache' ? 'Sheet gagal dimuat, memakai salinan tersimpan (' + months + ')' : 'Sheet tidak terbaca, memakai data cadangan di config (' + months + ')') + (reason ? '. Alasan: ' + reason : '');
+    }
     async function load(force) {
-      let d = null;
-      if (DT.source === 'sheet' && DT.sheetUrl) {
+      let d = null, how = '', why = ''; const SU = sheetUrlOf(DT);
+      if (DT.source === 'sheet' && SU) {
         try {
-          let text; const c = cache[DT.sheetUrl];
+          let text; const c = cache[SU];
           if (!force && c && Date.now() - c.t < 15000) text = c.text;
           else {
-            const r = await fetch(DT.sheetUrl + (DT.sheetUrl.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
-            if (!r.ok) throw 0; text = await r.text(); cache[DT.sheetUrl] = { t: Date.now(), text };
-            try { localStorage.setItem(LS + DT.sheetUrl, text); } catch (e) {}
+            const r = await fetch(SU + (SU.includes('?') ? '&' : '?') + 't=' + Date.now());   // GET sederhana tanpa header tambahan (parameter t= menghindari cache)
+            if (!r.ok) throw new Error('HTTP ' + r.status); text = await r.text(); cache[SU] = { t: Date.now(), text };
+            try { localStorage.setItem(LS + SU, text); } catch (e) {}
           }
-          d = parseSheet(parseMatrix(text), C);
-        } catch (e) { try { d = parseSheet(parseMatrix(localStorage.getItem(LS + DT.sheetUrl) || ''), C); } catch (e2) {} }
-        if (d && !d.people.length) d = null;
+          const rows = parseMatrix(text); d = parseSheet(rows, C);
+          if (d) how = 'sheet'; else { why = 'link terbaca tapi bukan tab jadwal (tidak ada baris tanggal 1..31). Kolom terbaca: ' + (rows[0] || []).filter(Boolean).slice(0, 6).join(', '); try { console.warn('[Jadwal Kerja] ' + why); host.dispatchEvent(new CustomEvent('jadwalkerja:error', { detail: { reason: 'no-schedule' } })); } catch (e2) {} }
+          if (d && d.warnings && d.warnings.length) { try { console.warn('[Jadwal Kerja] Ada yang janggal di sheet:\n' + d.warnings.join('\n')); } catch (e2) {} }
+        } catch (e) {
+          why = 'gagal mengambil sheet (' + ((e && e.message) || e) + ')';
+          try { d = parseSheet(parseMatrix(localStorage.getItem(LS + SU) || ''), C); if (d) how = 'cache'; } catch (e2) {}
+        }
+        if (d && !(d.months || []).some(m => m.people.length)) { d = null; how = ''; }
       }
-      if (!d && (DT.source !== 'sheet' || DT.fallbackToManual)) d = fromManual(DT.manual || {});
+      if (!d && (DT.source !== 'sheet' || DT.fallbackToManual)) { d = fromManual(DT.manual || {}); how = 'manual'; if (DT.source !== 'sheet') why = ''; }
       if (dead) return;
-      if (d) setData(d); else { loaded = true; update(); }
+      if (d) { setData(d); setStatus(how, why, data && { months: data.months }); } else { loaded = true; update(); setStatus('kosong', why, null); }
     }
 
     // ---- pencarian nama ----
@@ -519,15 +808,21 @@
       sugg.innerHTML = r.length ? r.map(o => '<button class="sg" data-i="' + o.i + '"><b>' + esc(o.p.name) + '</b><small>' + esc(o.p.role) + '</small></button>').join('') : '<div class="sg none">' + esc(X.noPerson) + '</div>';
       sugg.hidden = false; };
     const closeSugg = () => { if (sugg) sugg.hidden = true; };
-    const pick = i => { pi = i; try { if (C.rememberPerson) localStorage.setItem(LS + 'person', data.people[i].name); } catch (e) {} if (qi) { qi.value = ''; qi.blur(); } closeSugg(); update(); };
+    const pick = i => { pi = i; try { if (C.rememberPerson) localStorage.setItem(LS + 'person', data.people[i].name); } catch (e) {} if (qi) { qi.value = ''; qi.blur(); } closeSugg(); animNext = 'in'; update(); };
 
     const on = [];
     const listen = (t, fn) => { sh.addEventListener(t, fn); on.push([t, fn]); };
     listen('click', e => {
       const pk = e.target.closest('[data-pick]');
-      if (pk) { if ((C.list || {}).clickName !== 'none') { expanded = false; lq = ''; pick(+pk.dataset.pick); } return; }
+      if (pk) { if ((C.list || {}).clickName !== 'none' || pk.classList.contains('ow')) { expanded = false; lq = ''; pick(+pk.dataset.pick); } return; }
+      const cl = e.target.closest('[data-cal]'); if (cl) { openCal(); return; }
+      const pn = e.target.closest('[data-pin]'); if (pn) { togglePin(+pn.dataset.pin); return; }
+      const ch = e.target.closest('[data-f]'); if (ch) { flt = ch.dataset.f; update(); return; }
+      const dy = e.target.closest('[data-day]'); if (dy) { if (dy.disabled) return; selDay = sod(new Date(+dy.dataset.day)); animNext = curView() === 'week' ? '' : 'dy'; update(); return; }
+      const vw = e.target.closest('[data-view]'); if (vw) { view = vw.dataset.view; openRow = -1; animNext = 'in'; update(); return; }
+      const xp = e.target.closest('[data-xp]'); if (xp && !e.target.closest('button, a, .vbw, [data-pick]')) { const i = +xp.dataset.xp; openRow = openRow === i ? -1 : i; update(); return; }
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      if (b.dataset.viewall !== undefined) { expanded = !expanded; lq = ''; if (qi) qi.value = ''; closeSugg(); hideTip(); update(); return; }
+      if (b.dataset.viewall !== undefined) { expanded = !expanded; lq = ''; flt = ''; openRow = -1; animNext = 'in'; if (qi) qi.value = ''; closeSugg(); hideTip(); update(); return; }
       if (b.classList.contains('vb')) {
         const t = b.parentNode.querySelector('.tip');
         if ((C.badge || {}).trigger === 'click' && t && !t.hidden) {
@@ -540,13 +835,15 @@
         return;
       }
       if (b.dataset.getverified !== undefined) { openGV(); return; }
-      if (b.dataset.w) { wi += +b.dataset.w; update(); } else if (b.dataset.today !== undefined) { wi = todayWeek(); update(); }
+      if (b.dataset.w) go(+b.dataset.w); else if (b.dataset.today !== undefined) { const t = todayWeek(); animNext = t >= wi ? 'r' : 'l'; wi = t; update(); }
     });
     listen('mousedown', e => { const b = e.target.closest('.sg[data-i]'); if (b) { e.preventDefault(); pick(+b.dataset.i); } });
     listen('input', e => { if (e.target.id !== 'q') return; if (expanded) { lq = qi.value; update(); } else openSugg(); });
     listen('focusin', e => { if (e.target.id === 'q' && !expanded) openSugg(); });
     listen('focusout', e => { if (e.target.id === 'q') setTimeout(closeSugg, 150); });
     listen('keydown', e => {
+      const xp = e.target.closest && e.target.closest('[data-xp]');
+      if (xp && e.target === xp && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const i = +xp.dataset.xp; openRow = openRow === i ? -1 : i; update(); return; }
       if (e.target.id !== 'q') return;
       if (e.key === 'Enter') { const r = found(qi.value); if (r.length) { expanded = false; lq = ''; pick(r[0].i); } } else if (e.key === 'Escape') closeSugg();
     });
@@ -554,16 +851,38 @@
     const onDoc = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.composedPath().some(n => n.classList && n.classList.contains('vb'))) hideTip(); };
     document.addEventListener('click', onDoc); document.addEventListener('keydown', onDoc);
 
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (data && measure()) update(); }) : null; if (ro) ro.observe(host);
     load();
+    // ---- animasi menarik perhatian pada tombol Get Verified (aktif/mati, gaya, dan jeda diatur lewat config) ----
+    const ATTN = ['pulse', 'wiggle', 'bounce', 'shake', 'shine', 'tada', 'flip', 'heartbeat', 'ripple'];
+    let atT = 0, atI = 0, atV = true;
+    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => { atV = es[es.length - 1].isIntersecting; }) : null; if (io) io.observe(host);
+    function attnTick() {
+      if (dead) return;
+      const A = (((C.badge || {}).unverified || {}).button || {}).attention || {}, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (A.enabled !== false && !still && atV && !document.hidden && !box.querySelector('.ov')) {
+        const el = box.querySelector('.gv');
+        if (el && !el.matches(':hover, :focus-visible')) {
+          const list = (Array.isArray(A.styles) ? A.styles : []).filter(x => ATTN.includes(x)), L = list.length ? list : ATTN;
+          let st = A.style || 'mix'; if (st === 'mix') st = L[atI++ % L.length]; else if (st === 'random') st = L[Math.floor(Math.random() * L.length)];
+          if (!ATTN.includes(st)) st = 'pulse';
+          el.removeAttribute('data-fx'); void el.offsetWidth; el.setAttribute('data-fx', st);
+          clearTimeout(el._fxT); el._fxT = setTimeout(() => el.removeAttribute('data-fx'), 1400);
+        }
+      }
+      atT = setTimeout(attnTick, Math.max(1000, (+A.interval || 3) * 1000));
+    }
+    atT = setTimeout(attnTick, 1500);
     const t1 = DT.source === 'sheet' && DT.refreshMinutes > 0 ? setInterval(() => load(true), DT.refreshMinutes * 60000) : 0;
     const t2 = setInterval(() => { const k = new Date().toDateString(); if (k !== lastKey) { lastKey = k; if (data) { wi = todayWeek(); update(); } } }, 30000);
-    const destroy = () => { dead = true; clearInterval(t1); clearInterval(t2); clearTimeout(tipT); document.removeEventListener('click', onDoc); document.removeEventListener('keydown', onDoc); on.forEach(([t, fn]) => sh.removeEventListener(t, fn)); sh.innerHTML = ''; delete host.__jkDestroy; };
+    const destroy = () => { dead = true; clearInterval(t1); clearInterval(t2); clearTimeout(tipT); clearTimeout(animT); clearTimeout(atT); if (calClose) calClose(); if (io) io.disconnect(); if (ro) ro.disconnect(); document.removeEventListener('click', onDoc); document.removeEventListener('keydown', onDoc); on.forEach(([t, fn]) => sh.removeEventListener(t, fn)); sh.innerHTML = ''; delete host.__jkDestroy; };
     host.__jkDestroy = destroy;
     return { destroy, reload: () => load(true), openVerify: openGV, setEditMode: on => box.classList.toggle('edit', !!on),
-      setExpanded: v => { expanded = !!v; lq = ''; if (qi) qi.value = ''; update(); }, isExpanded: () => expanded };
+      setExpanded: v => { expanded = !!v; lq = ''; flt = ''; openRow = -1; if (qi) qi.value = ''; update(); }, isExpanded: () => expanded,
+      setView: v => { view = v || ''; openRow = -1; animNext = 'in'; update(); }, getView: () => curView(), goTo: d => goTo(new Date(d)), openCalendar: openCal };
   }
 
-  window.JadwalKerja = { init, openVerify, defaults: DEFAULTS, parseMatrix, parseSheet, icons: ICONS, iconSvg: featIcon, thumbs: THUMBS, version: 4 };
+  window.JadwalKerja = { init, openVerify, defaults: DEFAULTS, parseMatrix, parseSheet, sheetUrl: sheetUrlOf, icons: ICONS, iconSvg: featIcon, thumbs: THUMBS, version: 6 };
   const auto = () => document.querySelectorAll('[data-jadwal-kerja]').forEach(el => {
     let c = {}; try { c = JSON.parse(el.getAttribute('data-config') || '{}'); } catch (e) {}
     init(el, c);

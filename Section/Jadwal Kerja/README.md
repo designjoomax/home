@@ -299,3 +299,57 @@ Section/
 ```
 
 Jika sebelumnya file ada di folder utama (`jadwal-kerja.js`, `jadwal-kerja.css`, `demo.js`, `demo.css`), **hapus file lama itu** setelah memindahkannya ke `js/` dan `css/`, dan perbarui link `<script>` di web menjadi `.../Jadwal%20Kerja/js/jadwal-kerja.js`.
+
+## Tampilan HP, View All, dan animasi
+
+- **Otomatis menyesuaikan lebar.** Kalau lebar kartu di bawah `responsive.breakpoint` (bawaan 640px), jadwal 1 orang tampil sebagai agenda per hari (ke bawah), dan **View All** berubah jadi tampilan **per hari**: pilih hari lewat chip Sen–Min, semua karyawan tampil dengan shift hari itu. Ketuk nama untuk membuka jadwal 7 harinya di tempat, lalu **Lihat jadwal lengkap** untuk pindah ke karyawan itu.
+- **Tiga tampilan View All**: Minggu (tabel), Hari, dan Timeline. Atur lewat `list.view` (`auto`, `week`, `day`, `timeline`) dan `list.viewSwitch`. Timeline butuh jam pada shift (`time: '07:00-15:00'`, isi di tab Shift demo); garis merah menandai jam sekarang.
+- **Ringkasan dan filter**: "Hari ini: 8 masuk · 2 OFF" dan chip filter per shift (`summary.enabled`, `filters.enabled`). Hari terpilih bisa diganti dengan klik tanggal.
+- **Sedang bertugas**: titik hijau di samping nama kalau jam sekarang masuk jam shift hari ini (`live.enabled`, butuh `time` pada shift; shift lewat tengah malam didukung).
+- **Bintang (pin)**: karyawan yang disematkan naik ke atas daftar, disimpan di browser pengunjung (`pin.enabled`).
+- **Animasi** (`animation: { enabled, speed, stagger }`): baris muncul bergantian, bar shift tumbuh, geser saat ganti minggu, penanda hari meluncur, buka-tutup mulus, baris bergeser halus saat filter / cari / pin. Otomatis mati untuk pengunjung yang memilih "kurangi gerakan". `skeleton: true` menampilkan bayangan abu-abu saat memuat.
+- Semua pengaturan di atas ada di demo (tab **Tampilan**, **Teks**, **Shift**) dan ikut terunduh ke `js/jadwal-kerja.config.js`.
+
+## Banyak bulan di satu tab Sheet
+
+Satu tab boleh berisi beberapa bulan yang ditumpuk ke bawah (Desember, Januari, Februari, dst). Tiap bulan = satu blok yang punya baris angka tanggal `1 2 3 ... 31`. Pembacaan otomatis:
+
+- **Bulan dan tahun** tiap blok dibaca dari judul bulan (mis. `Desember`) dan tanggal di header (mis. `Rabu, 02 Desember 2026`). Kalau tidak ada, dihitung dari blok sebelumnya (Desember lalu Januari otomatis naik tahun).
+- **Nama dan jabatan**: kolom header `Nama` atau `Staff`, dan `Jabatan`. Daftar nama berhenti di baris kosong atau footer (Contact us, Whatsapp, dst), jadi footer tidak terbaca sebagai karyawan.
+- **Legenda simbol** dicari di mana saja lewat kolom `Keterangan` (simbol lalu nama shift di sebelahnya). Simbol baru di sheet cukup ditulis di legenda, tidak perlu mengubah config.
+- Semua bulan digabung jadi satu garis waktu: tombol panah minggu bisa terus lanjut dari bulan ke bulan, dan minggu yang melewati pergantian bulan tampil utuh.
+- **Link harus mengarah ke tab Jadwal Kerja.** Link `pub?output=csv` tanpa `gid` mengambil tab PERTAMA sheet (bukan tentu tab jadwal), dan widget lalu memakai data manual. Cara paling aman: buka tab Jadwal Kerja di Google Sheets, lihat angka setelah `#gid=` di alamat browser, lalu isi di demo kolom **ID tab / gid** (`data.sheetGid`), atau pakai link hasil Publish to web yang dipilih khusus tab itu (`...pub?gid=ANGKA&single=true&output=csv`). Tombol **Muat dari sheet** di demo memberi tahu kalau link bukan tab jadwal.
+- Link sheet ada di `data.sheetUrl` (tab **Data** di demo, bagian "Link CSV"). Pastikan tab sudah di **Publish to web** format CSV. Bulan baru yang lu tambah di sheet otomatis ikut terbaca saat halaman dimuat ulang (atau sesuai `data.refreshMinutes`).
+
+## Kalender lompat tanggal
+
+Klik **ikon kalender** di samping rentang tanggal (mis. `30 Nov - 06 Des 2026`) untuk membuka kalender. Pilih hari langsung, atau klik judul bulan untuk pilih bulan, lalu klik tahunnya untuk pilih tahun. Bulan atau tanggal yang tidak ada datanya dinonaktifkan. Di HP kalender muncul sebagai lembar dari bawah; di tampilan 1 orang tiap tanggal diberi garis warna shift orang itu, dan minggu yang sedang tampil diberi latar. Keyboard: panah untuk pindah hari, Esc untuk menutup. Tombol **Hari ini** kembali ke minggu sekarang. Matikan dengan `calendar: { enabled: false }`.
+
+## Animasi tombol Get Verified
+
+Tombol Get Verified bergerak halus tiap beberapa detik supaya jadi pusat perhatian (`badge.unverified.button.attention`):
+
+| Pengaturan | Isi |
+|---|---|
+| `enabled` | `true` / `false` (on/off) |
+| `style` | `mix` (bergantian urut), `random`, atau satu gaya: `pulse`, `wiggle`, `bounce`, `shake`, `shine`, `tada`, `flip`, `heartbeat`, `ripple` |
+| `interval` | jeda antar gerakan dalam detik (bawaan 3, minimal 1) |
+| `styles` | daftar gaya yang dipakai `mix` / `random` (kosong = semua) |
+
+Animasi berhenti sendiri saat popup paket terbuka, tab tidak aktif, tombol sedang di-hover, atau perangkat memilih "kurangi gerakan". Semua bisa diatur di demo (tab **Label**, kartu "Animasi tombol Get Verified").
+
+## Cek sumber data (kalau jadwal tidak sesuai sheet)
+
+Widget memakai Google Sheet kalau bisa. Kalau gagal, ia diam-diam memakai salinan tersimpan atau data cadangan di config, jadi tampilannya bisa terlihat normal tapi datanya lama. Cara cek:
+
+- Buka halaman dengan tambahan `?jkdebug=1` (mis. `index.html?jkdebug=1`). Di bawah kartu muncul baris **Sumber data**: hijau/abu = Google Sheet (disertai bulan yang terbaca), oranye = salinan tersimpan atau data cadangan, lengkap dengan **alasannya**.
+- Atau buka Console browser (F12) dan ketik `JadwalKerjaStatus` (isinya sumber, alasan, bulan) dan `JadwalKerja.version` (harus `6` atau lebih; kalau lebih kecil, file js/css lama masih terpakai, tekan Ctrl+F5).
+- Atur `data: { showStatus: true }` kalau mau baris itu selalu tampil. Di demo, preview selalu menampilkannya.
+
+Arti alasan yang umum:
+
+| Alasan | Artinya |
+|---|---|
+| `gagal mengambil sheet (Failed to fetch)` | Browser tidak bisa mengambil link (diblokir, offline, ekstensi pemblokir, atau halaman dibuka dari `file://`). Coba lewat server lokal (VS Code Live Server atau `python -m http.server`) atau GitHub Pages. |
+| `gagal mengambil sheet (HTTP 4xx)` | Link salah atau publish dihentikan. |
+| `bukan tab jadwal` | Link mengarah ke tab lain. Cek `gid`. |
