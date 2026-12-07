@@ -26,9 +26,9 @@
       todayButton: 'Hari ini',
       todayLabel: 'Hari ini',                // dipakai di ringkasan: "Hari ini: 8 masuk · 2 OFF"
       summary: '{day}: {on} masuk · {off} OFF',   // ringkasan. Token: {day} {on} {off}
-      all: 'Semua', viewWeek: 'Minggu', viewDay: 'Hari', viewTimeline: 'Timeline',
+      all: 'Semua', allDivisions: 'Semua divisi', viewWeek: 'Minggu', viewDay: 'Hari', viewTimeline: 'Timeline',
       openWeek: 'Lihat jadwal lengkap', pin: 'Sematkan', unpin: 'Lepas sematan', live: 'Sedang bertugas',
-      calendar: 'Pilih tanggal', closeCal: 'Tutup',
+      calendar: 'Pilih tanggal', closeCal: 'Tutup', filter: 'Filter', resetFilter: 'Reset filter',
       prevWeek: 'Minggu sebelumnya',
       nextWeek: 'Minggu berikutnya',
       emptyDay: '',                          // teks untuk hari tanpa jadwal (kosong = tidak tampil apa-apa)
@@ -113,8 +113,9 @@
     highlightToday: true,                    // tandai tanggal hari ini
     responsive: { breakpoint: 640 },         // lebar kartu (px) di bawah ini = tampilan HP (agenda per hari, View All per hari)
     summary: { enabled: true },              // ringkasan "Hari ini: 8 masuk · 2 OFF" di View All
-    filters: { enabled: true },              // chip filter shift di View All
+    filters: { enabled: true, collapsed: true },   // chip filter shift di View All. collapsed: true = filter & ringkasan disembunyikan di balik tombol Filter (klik untuk buka)
     live: { enabled: true },                 // titik hijau "Sedang bertugas" (butuh jam pada shift, mis. time: '07:00-15:00')
+    roleFilter: { enabled: true, mode: 'division', stripWords: ['Leader', 'Staff'] },   // chip filter divisi. mode 'division' = buang kata level di depan jabatan ("Staff Admin" jadi "Admin"); 'role' = jabatan lengkap
     pin: { enabled: true },                  // tombol bintang: sematkan karyawan di atas daftar (disimpan di browser)
     animation: { enabled: true, speed: 1, stagger: 28 },   // animasi halus. speed: 1 = normal, 2 = 2x lebih cepat. stagger = jeda antar baris (ms)
     skeleton: true,                          // bayangan abu-abu saat jadwal dimuat
@@ -237,7 +238,9 @@
       for (let r = h.r + 1; r < stop; r++) {
         const row = rows[r], name = row[nc] || '', role = row[rc] || '', days = Array.from({ length: h.n }, (_, i) => sym(row[h.c + i]));
         if (hdrN.includes(nk(name)) || (hdrR && nk(role) === hdrR)) break;
-        if (name && (role || days.some(Boolean))) { people.push({ name, role, days }); miss = 0; last = r; } else if (people.length && ++miss >= 2) break;
+        if (name && (role || days.some(v => v && v.length <= 4))) { people.push({ name, role, days }); miss = 0; last = r; }   // sel shift = simbol pendek (teks panjang seperti tanggal bukan shift)
+        else if (nc > 0 && /^\d{1,3}$/.test(String(row[nc - 1] || '').trim())) miss = 0;   // baris bernomor tapi kosong = slot cadangan karyawan baru, bukan akhir daftar
+        else if (people.length && ++miss >= 3) break;
       }
       for (let i = 0; i < h.n; i++) { const v = rows[h.r][h.c + i]; if (+v !== i + 1) warnings.push('Baris ' + (h.r + 1) + ', kolom ' + col(h.c + i) + ' (blok ' + (MN[m - 1] || '?') + (y ? ' ' + y : '') + '): angka tanggal terbaca "' + v + '", seharusnya ' + (i + 1) + '. Dibaca sebagai tanggal ' + (i + 1) + ' berdasarkan posisi kolom, tapi sebaiknya diperbaiki di sheet.'); }
       months.push({ month: m, year: y, people }); if (m) prev = { m, y };  from = last + 1;
@@ -426,7 +429,7 @@
 
     let tipT; let data = null, w0 = null, nW = 1, wi = 0, pi = 0, dead = false, lastKey = new Date().toDateString(), loaded = false, expanded = !!(C.list && C.list.startExpanded), lq = '';
     const virt = {};
-    let cp = false, view = '', selDay = null, flt = '', openRow = -1, animNext = '', lastView = '', lastInd = null, animT = 0;
+    let cp = false, view = '', selDay = null, flt = '', rflt = '', fopen = false, openRow = -1, animNext = '', lastView = '', lastInd = null, animT = 0;
     const pins = new Set(); try { JSON.parse(localStorage.getItem(LS + 'pins') || '[]').forEach(n => pins.add(nk(n))); } catch (e) {}
     const animOn = () => (C.animation || {}).enabled !== false && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     const spd = () => { const v = +(C.animation || {}).speed; return v > 0 ? v : 1; };
@@ -523,6 +526,10 @@
     const trc = new WeakMap(), tr = s => { if (!s) return null; if (!trc.has(s)) trc.set(s, parseTime(s.time)); return trc.get(s); };
     const hasTimes = () => C.shifts.some(s => tr(s));
     const isOff = s => !!s && (s.key === 'off' || nk(s.label) === 'off');
+    const divOf = role => {                               // divisi dari jabatan: buang kata level di depan (Leader / Staff)
+      const R = C.roleFilter || {}, r = String(role || '').trim(); if (R.mode === 'role') return r;
+      const sw = (R.stripWords || []).map(nk), w = r.split(/\s+/); while (w.length > 1 && sw.includes(nk(w[0]))) w.shift(); return w.join(' ');
+    };
     const inMonth = d => !!data && d >= data.base && d <= data.end;                   // tanggal ada di rentang data (semua bulan)
     const valAt = (P, d) => P.days[Math.round((sod(d) - data.base) / 86400000)];
     const shiftOn = (P, d) => inMonth(d) ? resolve(valAt(P, d)) : null;
@@ -598,16 +605,23 @@
       if (lastInd && animOn()) { ind.style.transition = 'none'; ind.style.transform = 'translateX(' + lastInd.l + 'px)'; ind.style.width = lastInd.w + 'px'; void ind.offsetWidth; ind.style.transition = ''; }
       ind.style.transform = 'translateX(' + l + 'px)'; ind.style.width = w + 'px'; lastInd = { l, w };
     }
-    function toolbarHTML(start, v, cnt) {
+    function toolbarHTML(start, v, cnt, dv) {
       const L = C.list || {}, views = [['week', X.viewWeek, 'texts.viewWeek'], ['day', X.viewDay, 'texts.viewDay']].concat(hasTimes() ? [['time', X.viewTimeline, 'texts.viewTimeline']] : []);
-      let h = '<div class="lt1">' + (L.viewSwitch !== false && views.length > 1 ? '<div class="seg" role="tablist">' + views.map(a => '<button type="button" role="tab" class="' + (v === a[0] ? 'on' : '') + '" aria-selected="' + (v === a[0]) + '" data-view="' + a[0] + '" data-edit="' + a[2] + '">' + esc(a[1]) + '</button>').join('') + '</div>' : '<span></span>') +
-        (v !== 'week' ? '<div class="lnav2">' + navHTML(start) + '</div>' : '') + '</div>';
+      const seg = L.viewSwitch !== false && views.length > 1 ? '<div class="seg" role="tablist">' + views.map(a => '<button type="button" role="tab" class="' + (v === a[0] ? 'on' : '') + '" aria-selected="' + (v === a[0]) + '" data-view="' + a[0] + '" data-edit="' + a[2] + '">' + esc(a[1]) + '</button>').join('') + '</div>' : '';
+      // isi filter: chip divisi, ringkasan, chip shift
+      let fp = '';
+      if (dv && dv.list.length > 1) { const dch = (k, l, n, edit) => '<button type="button" class="ch' + (rflt === k ? ' on' : '') + '" data-div="' + esc(k) + '"' + (edit ? ' data-edit="texts.allDivisions"' : '') + '>' + esc(l) + '<i>' + n + '</i></button>';
+        fp += '<div class="sr dvr"><div class="chs">' + dch('', X.allDivisions, dv.total, true) + dv.list.map(d => dch(d.k, d.l, dv.n[d.k])).join('') + '</div></div>'; }
       const sOn = (C.summary || {}).enabled !== false, fOn = (C.filters || {}).enabled !== false;
       if (sOn || fOn) {
         const isT = selDay.getTime() === sod(new Date()).getTime(), chip = (k, l, n, bg) => '<button type="button" class="ch' + (flt === k ? ' on' : '') + '" data-f="' + esc(k) + '">' + (bg ? '<span class="sw" style="background:' + esc(bg) + '"></span>' : '') + esc(l) + '<i>' + n + '</i></button>';
-        h += '<div class="sr">' + (sOn ? '<div class="sum" data-edit="texts.summary"><i class="sdot"></i><span>' + esc(String(X.summary).replace(/\{day\}/g, isT ? X.todayLabel : fmt(selDay, '{dddd}, {DD} {MMM}', X)).replace(/\{on\}/g, cnt.on).replace(/\{off\}/g, cnt.off)) + '</span></div>' : '') +
+        fp += '<div class="sr">' + (sOn ? '<div class="sum" data-edit="texts.summary"><i class="sdot"></i><span>' + esc(String(X.summary).replace(/\{day\}/g, isT ? X.todayLabel : fmt(selDay, '{dddd}, {DD} {MMM}', X)).replace(/\{on\}/g, cnt.on).replace(/\{off\}/g, cnt.off)) + '</span></div>' : '') +
           (fOn ? '<div class="chs">' + chip('', X.all, cnt.all, '') + C.shifts.filter(s => cnt.by[s.key]).map(s => chip(s.key, shortLbl(s), cnt.by[s.key], s.bg)).join('') + '</div>' : '') + '</div>';
       }
+      const nAct = (rflt ? 1 : 0) + (flt ? 1 : 0), fold = !!fp && (C.filters || {}).collapsed !== false;   // collapsed: filter disembunyikan di balik tombol Filter
+      const fbtn = fold ? '<button type="button" class="fbtn' + (fopen ? ' on' : '') + '" data-ftoggle aria-expanded="' + fopen + '" aria-label="' + esc(X.filter) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg><span data-edit="texts.filter">' + esc(X.filter) + '</span>' + (nAct ? '<i class="fbd">' + nAct + '</i>' : '') + '</button>' : '';
+      let h = '<div class="lt1"><div class="lt1a">' + seg + fbtn + '</div>' + (v !== 'week' ? '<div class="lnav2">' + navHTML(start) + '</div>' : '') + '</div>';
+      if (fp) { const rs = nAct ? '<div class="sr"><button type="button" class="fr" data-freset>' + esc(X.resetFilter) + '</button></div>' : ''; h += fold ? '<div class="fp' + (fopen ? ' open' : '') + '"><div class="fpi">' + fp + rs + '</div></div>' : fp; }
       return h + (v !== 'week' ? dayChips(start) : '');
     }
 
@@ -615,12 +629,15 @@
     function renderList(start, today) {
       const L = C.list || {}, ls = $('#ls'), lt = $('#lt'), keep = ls.scrollTop, t = nk(lq), v = curView();
       fixSel();
-      const all = data.people.map((p, i) => ({ p, i, s: shiftOn(p, selDay) })), cnt = { all: 0, on: 0, off: 0, by: {} };
+      const all0 = data.people.map((p, i) => ({ p, i, s: shiftOn(p, selDay) })), cnt = { all: 0, on: 0, off: 0, by: {} }, dv = { list: [], n: {}, total: all0.length };
+      if ((C.roleFilter || {}).enabled !== false) all0.forEach(o => { const d = divOf(o.p.role), k = nk(d); if (!d) return; if (!dv.n[k]) { dv.n[k] = 0; dv.list.push({ k, l: d }); } dv.n[k]++; });
+      if (rflt && !dv.n[rflt]) rflt = '';
+      const all = rflt ? all0.filter(o => nk(divOf(o.p.role)) === rflt) : all0;
       all.forEach(o => { if (!o.s) return; cnt.all++; if (isOff(o.s)) cnt.off++; else cnt.on++; cnt.by[o.s.key] = (cnt.by[o.s.key] || 0) + 1; });
       if (flt && !cnt.by[flt]) flt = '';
       const rows = all.filter(o => (!t || nk(o.p.name).includes(t) || nk(o.p.role).includes(t)) && (!flt || (o.s && o.s.key === flt)))
         .map((o, n) => ({ o, n })).sort((a, b) => (isPinned(b.o.i) ? 1 : 0) - (isPinned(a.o.i) ? 1 : 0) || a.n - b.n).map(x => x.o);
-      lt.innerHTML = toolbarHTML(start, v, cnt); placeInd();
+      lt.innerHTML = toolbarHTML(start, v, cnt, dv); placeInd();
       ls.innerHTML = v === 'week' ? tableHTML(rows, start, today) : v === 'time' ? timelineHTML(rows) : dayHTML(rows);
       fixImgs(ls); ls.style.maxHeight = cp ? (L.heightCompact || 'none') : (L.height || '380px'); ls.style.setProperty('--lc', cp ? '136px' : (L.nameWidth || '240px')); ls.scrollTop = keep;
       lv_sync(v);
@@ -767,12 +784,12 @@
     // sumber data yang sedang dipakai: 'sheet' (baru dari Google Sheet) | 'cache' (salinan tersimpan, sheet gagal) | 'manual' (data cadangan di config)
     function setStatus(source, reason, d) {
       const months = d && d.months ? d.months.map(m => (X.monthNames[m.month - 1] || '?').slice(0, 3) + ' ' + m.year).join(', ') : '';
-      const st = { source, reason: reason || '', months, url: sheetUrlOf(DT), time: new Date().toLocaleTimeString(), version: 6 };
-      try { window.JadwalKerjaStatus = st; host.dispatchEvent(new CustomEvent('jadwalkerja:status', { detail: st })); console.info('[Jadwal Kerja v6] Sumber data: ' + source + (months ? ' (' + months + ')' : '') + (reason ? ' | ' + reason : '')); } catch (e) {}
+      const n = d && d.n != null ? d.n : null, st = { source, reason: reason || '', months, people: n, names: data ? data.people.map(p => ({ name: p.name, role: p.role })) : [], url: sheetUrlOf(DT), time: new Date().toLocaleTimeString(), version: 6 };
+      try { window.JadwalKerjaStatus = st; host.dispatchEvent(new CustomEvent('jadwalkerja:status', { detail: st, bubbles: true })); console.info('[Jadwal Kerja v6] Sumber data: ' + source + (months ? ' (' + months + ')' : '') + (reason ? ' | ' + reason : '')); } catch (e) {}
       const el = $('#jks'); if (!el) return;
       const on = (DT.showStatus === true) || /[?&#]jkdebug\b/.test((location.search || '') + (location.hash || ''));
       el.hidden = !on; el.className = 'jks' + (source === 'sheet' ? '' : ' bad');
-      el.textContent = source === 'sheet' ? 'Sumber data: Google Sheet (' + months + '), dimuat ' + st.time
+      el.textContent = source === 'sheet' ? 'Sumber data: Google Sheet (' + months + (n != null ? ', ' + n + ' karyawan' : '') + '), dimuat ' + st.time
         : '\u26A0 ' + (source === 'cache' ? 'Sheet gagal dimuat, memakai salinan tersimpan (' + months + ')' : 'Sheet tidak terbaca, memakai data cadangan di config (' + months + ')') + (reason ? '. Alasan: ' + reason : '');
     }
     async function load(force) {
@@ -790,14 +807,14 @@
           if (d) how = 'sheet'; else { why = 'link terbaca tapi bukan tab jadwal (tidak ada baris tanggal 1..31). Kolom terbaca: ' + (rows[0] || []).filter(Boolean).slice(0, 6).join(', '); try { console.warn('[Jadwal Kerja] ' + why); host.dispatchEvent(new CustomEvent('jadwalkerja:error', { detail: { reason: 'no-schedule' } })); } catch (e2) {} }
           if (d && d.warnings && d.warnings.length) { try { console.warn('[Jadwal Kerja] Ada yang janggal di sheet:\n' + d.warnings.join('\n')); } catch (e2) {} }
         } catch (e) {
-          why = 'gagal mengambil sheet (' + ((e && e.message) || e) + ')';
+          why = 'gagal mengambil sheet (' + ((e && e.message) || e) + ')' + (location.protocol === 'file:' ? '. Halaman dibuka lewat file://, browser sering memblokir pengambilan data dari file lokal. Buka lewat http://localhost:8000' : '. Cek Console (F12) untuk pesan merah yang lebih rinci');
           try { d = parseSheet(parseMatrix(localStorage.getItem(LS + SU) || ''), C); if (d) how = 'cache'; } catch (e2) {}
         }
         if (d && !(d.months || []).some(m => m.people.length)) { d = null; how = ''; }
       }
       if (!d && (DT.source !== 'sheet' || DT.fallbackToManual)) { d = fromManual(DT.manual || {}); how = 'manual'; if (DT.source !== 'sheet') why = ''; }
       if (dead) return;
-      if (d) { setData(d); setStatus(how, why, data && { months: data.months }); } else { loaded = true; update(); setStatus('kosong', why, null); }
+      if (d) { setData(d); setStatus(how, why, data && { months: data.months, n: data.people.length }); } else { loaded = true; update(); setStatus('kosong', why, null); }
     }
 
     // ---- pencarian nama ----
@@ -818,11 +835,14 @@
       const cl = e.target.closest('[data-cal]'); if (cl) { openCal(); return; }
       const pn = e.target.closest('[data-pin]'); if (pn) { togglePin(+pn.dataset.pin); return; }
       const ch = e.target.closest('[data-f]'); if (ch) { flt = ch.dataset.f; update(); return; }
+      const ft = e.target.closest('[data-ftoggle]'); if (ft) { fopen = !fopen; const fpe = box.querySelector('.fp'); if (fpe) fpe.classList.toggle('open', fopen); ft.classList.toggle('on', fopen); ft.setAttribute('aria-expanded', fopen); return; }
+      const fr = e.target.closest('[data-freset]'); if (fr) { rflt = ''; flt = ''; update(); return; }
+      const dvc = e.target.closest('[data-div]'); if (dvc) { rflt = dvc.dataset.div; update(); return; }
       const dy = e.target.closest('[data-day]'); if (dy) { if (dy.disabled) return; selDay = sod(new Date(+dy.dataset.day)); animNext = curView() === 'week' ? '' : 'dy'; update(); return; }
       const vw = e.target.closest('[data-view]'); if (vw) { view = vw.dataset.view; openRow = -1; animNext = 'in'; update(); return; }
       const xp = e.target.closest('[data-xp]'); if (xp && !e.target.closest('button, a, .vbw, [data-pick]')) { const i = +xp.dataset.xp; openRow = openRow === i ? -1 : i; update(); return; }
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      if (b.dataset.viewall !== undefined) { expanded = !expanded; lq = ''; flt = ''; openRow = -1; animNext = 'in'; if (qi) qi.value = ''; closeSugg(); hideTip(); update(); return; }
+      if (b.dataset.viewall !== undefined) { expanded = !expanded; lq = ''; flt = ''; rflt = ''; openRow = -1; animNext = 'in'; if (qi) qi.value = ''; closeSugg(); hideTip(); update(); return; }
       if (b.classList.contains('vb')) {
         const t = b.parentNode.querySelector('.tip');
         if ((C.badge || {}).trigger === 'click' && t && !t.hidden) {
@@ -878,8 +898,8 @@
     const destroy = () => { dead = true; clearInterval(t1); clearInterval(t2); clearTimeout(tipT); clearTimeout(animT); clearTimeout(atT); if (calClose) calClose(); if (io) io.disconnect(); if (ro) ro.disconnect(); document.removeEventListener('click', onDoc); document.removeEventListener('keydown', onDoc); on.forEach(([t, fn]) => sh.removeEventListener(t, fn)); sh.innerHTML = ''; delete host.__jkDestroy; };
     host.__jkDestroy = destroy;
     return { destroy, reload: () => load(true), openVerify: openGV, setEditMode: on => box.classList.toggle('edit', !!on),
-      setExpanded: v => { expanded = !!v; lq = ''; flt = ''; openRow = -1; if (qi) qi.value = ''; update(); }, isExpanded: () => expanded,
-      setView: v => { view = v || ''; openRow = -1; animNext = 'in'; update(); }, getView: () => curView(), goTo: d => goTo(new Date(d)), openCalendar: openCal };
+      setExpanded: v => { expanded = !!v; lq = ''; flt = ''; rflt = ''; openRow = -1; if (qi) qi.value = ''; update(); }, isExpanded: () => expanded,
+      setView: v => { view = v || ''; openRow = -1; animNext = 'in'; update(); }, getView: () => curView(), goTo: d => goTo(new Date(d)), openCalendar: openCal, reload: () => load(true) };
   }
 
   window.JadwalKerja = { init, openVerify, defaults: DEFAULTS, parseMatrix, parseSheet, sheetUrl: sheetUrlOf, icons: ICONS, iconSvg: featIcon, thumbs: THUMBS, version: 6 };

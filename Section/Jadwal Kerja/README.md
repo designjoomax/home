@@ -353,3 +353,27 @@ Arti alasan yang umum:
 | `gagal mengambil sheet (Failed to fetch)` | Browser tidak bisa mengambil link (diblokir, offline, ekstensi pemblokir, atau halaman dibuka dari `file://`). Coba lewat server lokal (VS Code Live Server atau `python -m http.server`) atau GitHub Pages. |
 | `gagal mengambil sheet (HTTP 4xx)` | Link salah atau publish dihentikan. |
 | `bukan tab jadwal` | Link mengarah ke tab lain. Cek `gid`. |
+
+## Filter divisi / jabatan
+
+Di **View All** ada baris chip divisi (mis. Admin, Marketplace, Warehouse, Packing, Content Creator, Creative Design), lengkap dengan jumlah orang. Klik satu chip untuk menyaring daftar. Ringkasan "Hari ini: X masuk · Y OFF" dan chip shift ikut menghitung hanya divisi yang dipilih, jadi bisa dipakai untuk melihat "siapa saja dari Warehouse yang masuk hari ini".
+
+- Divisi dibaca otomatis dari kolom **Jabatan** di sheet. Kata level di depan dibuang: `Staff Content Creator` dan `Leader Content Creator` sama-sama masuk "Content Creator".
+- Atur lewat `roleFilter: { enabled, mode, stripWords }`. `mode: 'division'` (bawaan) membuang kata di `stripWords` (bawaan `['Leader', 'Staff']`), `mode: 'role'` memakai jabatan lengkap sebagai chip. Teks chip pertama di `texts.allDivisions`.
+- Divisi baru otomatis muncul kalau ada jabatan baru di sheet. Chip hanya tampil kalau ada 2 divisi atau lebih.
+
+## Demo ikut isi nama di sheet
+
+Di demo, tab **Label**, kartu **Daftar karyawan dari sheet** menampilkan semua nama dan jabatan yang terbaca dari Google Sheet. Karyawan baru di sheet otomatis muncul di sini.
+
+- Pilih **Belum verified** atau **Verified** per orang, dan daftar "Karyawan & label" langsung ikut. Orang dengan label kustom ditandai "Kustom (n label)"; mengubahnya meminta konfirmasi.
+- Nama yang masih ada di pengaturan tetapi sudah tidak ada di sheet ditandai, dan ada tombol untuk menghapusnya sekaligus.
+- Tombol **Segarkan dari sheet** mengambil ulang sheet. Kolom nama di bagian lain demo (Karyawan awal, tab Nama, tab Label) memberi saran nama dari daftar yang sama.
+- Kalau sheet gagal dimuat, kartu memakai daftar nama terakhir yang tersimpan dan memberi tahu alasannya.
+
+## Filter disembunyikan di balik tombol
+
+Di View All, chip divisi, ringkasan ("Hari ini: 18 masuk · 0 OFF"), dan chip shift disembunyikan dulu supaya tampilan tidak penuh. Klik tombol **Filter** (ikon corong) di samping pilihan Minggu / Hari untuk membukanya; panelnya membuka dan menutup dengan animasi halus. Kalau ada filter yang aktif, tombolnya diberi angka (jumlah filter aktif) walaupun panel tertutup, dan ada tombol **Reset filter** di dalam panel.
+
+- Atur `filters: { enabled: true, collapsed: true }`. `collapsed: false` menampilkan semuanya langsung seperti sebelumnya (tanpa tombol).
+- Teks tombol di `texts.filter` dan `texts.resetFilter`. Semuanya ada di demo (tab **Tampilan** dan **Teks**).
