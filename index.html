@@ -68,9 +68,8 @@
       <div id="joomax-announcement"></div>
 <script src="https://designjoomax.github.io/home/Section/Announcement/announcement.config.js"></script>
 <script src="https://designjoomax.github.io/home/Section/Announcement/announcement.js"></script>
-      
-    </div>
       -->
+    </div>
   </section>
 
   
@@ -126,8 +125,18 @@
   
 <!-- Jadwal Pakaian --> 
 <div id="joomax-schedule"></div>
-<script src="https://cdn.jsdelivr.net/gh/designjoomax/home@main/Section/Schedule/schedule.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/designjoomax/home@main/Section/Schedule/js/schedule.config.js"></script>
+<script src="https://designjoomax.github.io/home/Section/Schedule/js/schedule.config.js"></script>
+<script src="https://designjoomax.github.io/home/Section/Schedule/js/schedule.js"></script>
+<script>
+  (function initSchedule() {
+    var host = document.querySelector('#joomax-schedule');
+    if (window.JoomaxSchedule && host) {
+      window.JoomaxSchedule.init(host, window.SCHEDULE_CONFIG || {});
+    } else {
+      setTimeout(initSchedule, 50);
+    }
+  })();
+</script>
 </div>
 </section>
 
