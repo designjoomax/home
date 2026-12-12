@@ -1,0 +1,87 @@
+<script type="text/plain" id="schedule-css">
+/* Joomax Schedule Section - stylesheet
+   Semua ukuran memakai satuan --u (1px x skala). Skala diatur lewat config theme.scale (bawaan 1; 1.15 = 15% lebih besar).
+   Warna & ukuran dasar dikontrol lewat CSS variable dari config "theme". Boleh diedit langsung di sini. */
+:host { display: block; }
+[hidden] { display: none !important; }
+.w {
+  --u: calc(1px * var(--js-scale, 1));
+  font-family: var(--js-font, 'Poppins', sans-serif); color: var(--js-text, #111);
+  max-width: var(--js-max-width, 900px); margin: 0 auto; padding: 24px 16px; box-sizing: border-box;
+}
+.w * { box-sizing: border-box; }
+button { font-family: inherit; color: inherit; }
+h2 { margin: 0; font-size: calc(28 * var(--u)); font-weight: 600; line-height: 1.15; }
+
+/* header: judul + tanggal + navigasi minggu */
+.head { display: flex; flex-wrap: wrap; gap: calc(14 * var(--u)); align-items: center; justify-content: space-between; margin-bottom: calc(22 * var(--u)); }
+.tw { display: flex; align-items: baseline; gap: calc(14 * var(--u)); flex-wrap: wrap; }
+.sep { color: #bbb; font-size: calc(22 * var(--u)); }
+.date { font-size: calc(22 * var(--u)); }
+.nav { display: flex; align-items: center; gap: calc(10 * var(--u)); flex-wrap: wrap; }
+.nav button { border: 1px solid var(--js-border); background: var(--js-card-bg); border-radius: 999px; min-width: calc(42 * var(--u)); height: calc(42 * var(--u)); cursor: pointer; font-size: calc(20 * var(--u)); padding: 0 calc(12 * var(--u)); }
+.nav button:hover:not(:disabled) { background: #f4f4f4; }
+.nav button:disabled { opacity: .3; cursor: default; }
+.nav .rs { font-size: calc(13 * var(--u)); }
+.chip { font-size: calc(14 * var(--u)); font-weight: 500; padding: calc(9 * var(--u)) calc(18 * var(--u)); border-radius: 999px; background: var(--js-highlight); }
+
+/* tab hari (muncul jika tidak ada tabel) */
+.tabs { display: flex; gap: calc(10 * var(--u)); overflow-x: auto; margin-bottom: calc(22 * var(--u)); }
+.tab { border: 1px solid var(--js-border); background: var(--js-card-bg); border-radius: calc(18 * var(--u)); padding: calc(10 * var(--u)) calc(20 * var(--u)); cursor: pointer; font-size: calc(16 * var(--u)); font-weight: 500; display: flex; flex-direction: column; align-items: center; min-width: calc(96 * var(--u)); }
+.tab.on { background: var(--js-highlight); font-weight: 600; }
+small { font-size: calc(12 * var(--u)); color: var(--js-muted); font-weight: 400; }
+
+/* kartu */
+.card { background: var(--js-card-bg); border: 1px solid var(--js-border); border-radius: var(--js-radius); box-shadow: var(--js-shadow); padding: calc(30 * var(--u)) calc(32 * var(--u)); }
+.wide { margin-bottom: calc(20 * var(--u)); padding: calc(34 * var(--u)) calc(40 * var(--u)); }
+.lb { font-size: calc(17 * var(--u)); }
+.ct { font-size: calc(32 * var(--u)); font-weight: 600; line-height: 1.2; margin-bottom: calc(18 * var(--u)); }
+
+/* tabel mingguan */
+.tbl { display: flex; overflow-x: auto; margin-top: calc(26 * var(--u)); }
+.col { flex: 1 0 calc(128 * var(--u)); text-align: center; padding: 0 calc(5 * var(--u)) calc(12 * var(--u)); border-right: 1px solid #eee; }
+.col:last-child { border: 0; }
+.dh { display: flex; flex-direction: column; align-items: center; width: 100%; background: none; border: 0; border-bottom: 1px solid #eee; margin-bottom: calc(16 * var(--u)); padding: calc(8 * var(--u)) 0 calc(10 * var(--u)); cursor: pointer; color: var(--js-muted); font-size: calc(18 * var(--u)); font-weight: 500; }
+.dh.td:after, .tab.td:after { content: ""; width: calc(6 * var(--u)); height: calc(6 * var(--u)); border-radius: 50%; background: #e58150; margin-top: calc(4 * var(--u)); }
+.col.on { background: var(--js-highlight); border-radius: calc(16 * var(--u)); }
+.dh.on { color: var(--js-text); font-weight: 600; }
+.pl { display: inline-flex; align-items: center; gap: .4em; font-size: calc(13 * var(--u)); font-weight: 600; padding: .5em 1.2em; border-radius: 999px; line-height: 1.2; }
+.em { color: #ccc; }
+
+/* tombol pakaian yang punya gambar (klik = popup gambar) */
+.pb { border: 0; cursor: pointer; font-family: inherit; transition: transform .12s, box-shadow .12s; }
+.pb:hover { transform: translateY(-1px) scale(1.04); box-shadow: 0 4px 12px rgba(0,0,0,.18); }
+.pb:focus-visible { outline: 2px solid #1b8fe6; outline-offset: 2px; }
+.ih { width: 1.15em; height: 1.15em; flex: none; opacity: .85; }
+
+/* kartu petugas */
+.duties { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(190 * var(--u)), 1fr)); gap: calc(20 * var(--u)); }
+.pr { text-align: center; font-weight: 600; font-size: calc(30 * var(--u)); padding: calc(10 * var(--u)) calc(14 * var(--u)); border-radius: 999px; overflow-wrap: anywhere; }
+
+/* mode edit (dipakai demo.html: klik elemen di preview untuk mengedit) */
+.w.edit [data-edit] { cursor: pointer; }
+.w.edit [data-edit]:hover { outline: 2px dashed #1b8fe6; outline-offset: 3px; border-radius: 6px; }
+
+/* popup gambar */
+.ov { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15,20,30,.6); animation: jsfade .15s; }
+.imgdlg { position: relative; width: auto; max-width: min(94vw, 880px); max-height: 94vh; overflow: auto; background: var(--js-card-bg, #fff); color: var(--js-text, #111); border-radius: 24px; padding: 24px 24px 22px; box-shadow: 0 30px 80px rgba(0,0,0,.4); animation: jspop .18s; }
+.imgdlg .x { position: absolute; right: 14px; top: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1f1f3; font-size: 22px; line-height: 1; cursor: pointer; }
+.imgdlg .x:hover { background: #e6e6ea; }
+.ih2 { padding-right: 44px; margin-bottom: 14px; }
+.ih2 h3 { margin: 0; font-size: 22px; font-weight: 600; }
+.ih2 .sub { margin: 2px 0 0; color: var(--js-muted); font-size: 14px; }
+.ib img { display: block; max-width: 100%; max-height: 68vh; margin: 0 auto; border-radius: 16px; }
+.imiss { padding: 48px 24px; text-align: center; color: var(--js-muted); }
+.cap { margin: 14px 0 0; color: #555; font-size: 14px; line-height: 1.5; }
+@keyframes jsfade { from { opacity: 0; } }
+@keyframes jspop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+
+@media (max-width: 600px) {
+  .wide { padding: calc(24 * var(--u)) calc(16 * var(--u)); }
+  .card { padding: calc(22 * var(--u)) calc(20 * var(--u)); }
+  h2 { font-size: calc(24 * var(--u)); }
+  .date, .sep { font-size: calc(17 * var(--u)); }
+  .ct { font-size: calc(26 * var(--u)); }
+  .pr { font-size: calc(26 * var(--u)); }
+}
+</script>

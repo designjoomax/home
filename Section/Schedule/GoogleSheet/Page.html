@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>html,body{margin:0;background:#fff}#err{font:13px system-ui,sans-serif;color:#b00020;padding:16px}</style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="err"></div>
+
+  <?!= include_('Styles') ?>
+  <?!= include_('Engine') ?>
+
+  <script>
+    var last = '', timer;
+    var CSS = document.getElementById('schedule-css').textContent;
+    function draw(b) {
+      var s = JSON.stringify(b.rows);
+      if (s === last) return;               // data sama: jangan render ulang (posisi minggu/hari tetap)
+      last = s;
+      var c = JSON.parse(JSON.stringify(b.config));
+      c.data = c.data || {};
+      c.data.source = 'manual';             // data dari spreadsheet dikirim lewat manualRows
+      c.data.manualRows = b.rows;
+      c.cssText = CSS;                      // CSS ditanam langsung, tanpa file eksternal
+      document.getElementById('err').textContent = '';
+      JoomaxSchedule.init('#app', c);
+    }
+    function load() {
+      google.script.run
+        .withSuccessHandler(function (b) {
+          draw(b);
+          var m = Math.max(1, (b.config.data && b.config.data.refreshMinutes) || 15);
+          timer = setTimeout(load, m * 60000);   // auto refresh data dari sheet
+        })
+        .withFailureHandler(function (e) {
+          document.getElementById('err').textContent = 'Gagal memuat data: ' + (e && e.message || e);
+          timer = setTimeout(load, 60000);
+        })
+        .getBootstrap();
+    }
+    load();
+  </script>
+</body>
+</html>

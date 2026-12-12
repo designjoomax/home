@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joomax Schedule - Demo Konfigurasi</title>
+<link rel="stylesheet" href="css/demo.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Joomax Schedule</b><span>Demo Konfigurasi</span></div>
+  <div class="tools">
+    <label class="sw" title="Klik judul, tabel, atau kartu di preview untuk langsung membuka pengaturannya"><input type="checkbox" id="edit"><i></i>Edit via klik di preview</label>
+    <div class="seg" id="wd" title="Lebar preview"><button data-w="100%" class="on">Penuh</button><button data-w="820px">Tablet</button><button data-w="400px">HP</button></div>
+    <button id="open" title="Buka js/schedule.config.js yang sudah ada">Buka config</button>
+    <button id="dlcfg" title="Unduh hanya js/schedule.config.js">Unduh config (.js)</button>
+    <button class="pri" id="dlzip" title="config + gambar popup, siap ditimpa ke folder Schedule">Unduh paket (.zip)</button>
+    <button id="reset">Reset</button>
+  </div>
+</header>
+
+<main class="app">
+  <aside class="side">
+    <nav class="tabs" id="tabs"></nav>
+    <div class="panel" id="panel"></div>
+  </aside>
+  <section class="stage">
+    <div class="pvbox">
+      <div class="pvin" id="pvin"><div id="pv"></div></div>
+      <p class="hint" id="hint"></p>
+    </div>
+    <details class="code" open>
+      <summary>Cara memasang &amp; menyimpan pengaturan</summary>
+      <p class="hint">Di web mana pun cukup dua baris ini. Pengaturan dibaca otomatis dari <b>js/schedule.config.js</b> di GitHub, jadi tidak perlu kode panjang.</p>
+      <label>Link <b>schedule.js</b> (jsDelivr)
+        <input type="text" id="src" value="https://cdn.jsdelivr.net/gh/designjoomax/home@main/Section/Schedule/schedule.js"></label>
+      <textarea id="out" readonly></textarea>
+      <div class="bar"><button class="pri" id="copy">Salin kode</button></div>
+      <ol class="steps">
+        <li>Atur tampilan di demo ini (tab Umum, Tema, Jadwal, Gambar, Data).</li>
+        <li>Klik <b>Unduh paket (.zip)</b>.</li>
+        <li>Ekstrak, lalu <b>timpa</b> ke folder <code>Section/Schedule</code> (file <code>js/schedule.config.js</code> dan folder <code>assets/img/</code>).</li>
+        <li>Upload ke GitHub. Semua web yang memanggil <code>schedule.js</code> otomatis memakai pengaturan baru (jsDelivr bisa tertunda beberapa menit; pakai <code>@commit</code> atau purge cache untuk langsung).</li>
+      </ol>
+      <details><summary>Untuk Google Sheet (Apps Script)</summary>
+        <label>Tempel menggantikan <b>CONFIG</b> di <b>Config.gs</b><textarea id="out2" readonly style="min-height:120px"></textarea></label>
+        <div class="bar"><button id="copy2">Salin config</button></div>
+      </details>
+    </details>
+  </section>
+</main>
+<input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="cfgfile" accept=".js,.json,text/javascript,application/json" hidden>
+<div id="toast" role="status"></div>
+<script src="js/schedule.js"></script>
+<script src="js/demo.js"></script>
+</body>
+</html>
