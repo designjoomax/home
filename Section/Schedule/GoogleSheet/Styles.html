@@ -53,6 +53,7 @@ small { font-size: calc(12 * var(--u)); color: var(--js-muted); font-weight: 400
 .pb:hover { transform: translateY(-1px) scale(1.04); box-shadow: 0 4px 12px rgba(0,0,0,.18); }
 .pb:focus-visible { outline: 2px solid #1b8fe6; outline-offset: 2px; }
 .ih { width: 1.15em; height: 1.15em; flex: none; opacity: .85; }
+.cn { font-size: .85em; font-weight: 700; line-height: 1; padding: .2em .5em; border-radius: 999px; background: rgba(255,255,255,.35); margin-left: -.1em; }
 
 /* kartu petugas */
 .duties { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(190 * var(--u)), 1fr)); gap: calc(20 * var(--u)); }
@@ -70,7 +71,18 @@ small { font-size: calc(12 * var(--u)); color: var(--js-muted); font-weight: 400
 .ih2 { padding-right: 44px; margin-bottom: 14px; }
 .ih2 h3 { margin: 0; font-size: 22px; font-weight: 600; }
 .ih2 .sub { margin: 2px 0 0; color: var(--js-muted); font-size: 14px; }
+.ib { position: relative; }
+.im { display: flex; align-items: center; justify-content: center; min-height: 180px; }
 .ib img { display: block; max-width: 100%; max-height: 68vh; margin: 0 auto; border-radius: 16px; }
+.nv { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.nv:hover { background: rgba(0,0,0,.7); }
+.nv.pv { left: 10px; } .nv.nx { right: 10px; }
+.ct2 { position: absolute; right: 12px; bottom: 12px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 500; padding: 3px 11px; border-radius: 999px; }
+.ths { display: flex; gap: 8px; overflow-x: auto; margin-top: 12px; padding: 2px 2px 6px; }
+.ths button { flex: none; width: 68px; height: 50px; border: 2px solid transparent; border-radius: 10px; padding: 0; overflow: hidden; opacity: .6; cursor: pointer; background: #f1f1f3; }
+.ths button:hover { opacity: .9; }
+.ths button.on { border-color: var(--js-text, #111); opacity: 1; }
+.ths img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0; max-height: none; }
 .imiss { padding: 48px 24px; text-align: center; color: var(--js-muted); }
 .cap { margin: 14px 0 0; color: #555; font-size: 14px; line-height: 1.5; }
 @keyframes jsfade { from { opacity: 0; } }

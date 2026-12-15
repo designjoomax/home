@@ -25,8 +25,9 @@
     cssText: '',                       // opsional: isi CSS langsung (dipakai versi Google Sheet mandiri)
     cssUrl: '',                        // opsional: link schedule.css kustom (default: satu folder dengan schedule.js)
     dayTabs: 'auto',                   // tab pilih hari: 'auto' (muncul jika tidak ada tabel) | true | false
-    labels: { prevWeek: 'Minggu sebelumnya', nextWeek: 'Minggu selanjutnya', backToToday: 'Hari ini', today: 'Hari ini', closeImage: 'Tutup', imageMissing: 'Gambar belum tersedia' },
-    // Klik tombol pakaian di tabel -> popup gambar (isi "image" pada aturan warna, mis. 'assets/img/bebas-sopan.jpg').
+    labels: { prevWeek: 'Minggu sebelumnya', nextWeek: 'Minggu selanjutnya', backToToday: 'Hari ini', today: 'Hari ini', closeImage: 'Tutup', imageMissing: 'Gambar belum tersedia', prevImage: 'Gambar sebelumnya', nextImage: 'Gambar selanjutnya' },
+    // Klik tombol pakaian di tabel -> popup gambar. Isi "images" pada aturan warna: daftar gambar (bisa banyak), tiap item berupa lokasi atau { src, caption }.
+    // Contoh: images: ['assets/img/a.jpg', { src: 'assets/img/b.jpg', caption: 'Tampak samping' }]. (Format lama "image" satu gambar tetap didukung.)
     imagePopup: { title: '{value}', subtitle: '{dddd}, {DD} {MMMM} {YYYY}', showHint: true },   // showHint: ikon gambar kecil di tombol
     data: {
       source: 'sheet',                 // 'sheet' atau 'manual'
@@ -116,6 +117,8 @@
       return d;
     };
     const pill = s => 'background:' + s.bg + ';color:' + s.color;
+    const imgsOf = r => { const a = (Array.isArray(r.images) ? r.images : []).slice(); if (r.image) a.unshift(r.image);
+      return a.map(x => typeof x === 'string' ? { src: x } : x).filter((x, k, all) => x && x.src && all.findIndex(y => y && y.src === x.src) === k); };
     const assetUrl = u => (C.assetMap && C.assetMap[u]) || (/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(u) ? u : ROOT + u);   // assetMap: hanya dipakai demo (pratinjau gambar sebelum diupload)
 
     function render() {
@@ -145,8 +148,9 @@
             const ri = (s.rules || []).findIndex(r => r.match && v.toLowerCase().includes(String(r.match).toLowerCase())), rule = ri >= 0 ? s.rules[ri] : null, st = rule || s.defaultStyle;
             const ed = ' data-edit="sections.' + si + (rule ? '.rules.' + ri : '.defaultStyle') + '"';
             let cell = '<span class="em">-</span>';
-            if (v && rule && rule.image) cell = '<button type="button" class="pl pb" data-img="' + esc(rule.image) + '" data-cap="' + esc(rule.caption || '') + '" data-val="' + esc(v) + '" data-dn="' + esc(dn) + '"' + ed + ' style="' + pill(st) + '">' + esc(v) +
-              (C.imagePopup.showHint !== false ? '<svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>' : '') + '</button>';
+            const ims = rule ? imgsOf(rule) : [];
+            if (v && ims.length) cell = '<button type="button" class="pl pb" data-si="' + si + '" data-ri="' + ri + '" data-val="' + esc(v) + '" data-dn="' + esc(dn) + '"' + ed + ' style="' + pill(st) + '">' + esc(v) +
+              (C.imagePopup.showHint !== false ? '<svg class="ih" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>' + (ims.length > 1 ? '<b class="cn">' + ims.length + '</b>' : '') : '') + '</button>';
             else if (v) cell = '<span class="pl"' + ed + ' style="' + pill(st) + '">' + esc(v) + '</span>';
             return '<div class="col' + (norm(dn) === norm(sel) ? ' on' : '') + '">' + dayBtn(dn, 'dh') + '<div class="cell">' + cell + '</div></div>';
           }).join('') + '</div></div>';
@@ -162,24 +166,47 @@
 
 
     // ---- popup gambar pakaian ----
-    let imgOv = null;
-    const onKey = e => { if (e.key === 'Escape') closeImg(); };
-    function closeImg() { if (imgOv) { imgOv.remove(); imgOv = null; } document.removeEventListener('keydown', onKey); }
+    let imgOv = null, imgGo = null;
+    const onKey = e => { if (e.key === 'Escape') closeImg(); else if (imgGo && e.key === 'ArrowRight') imgGo(1); else if (imgGo && e.key === 'ArrowLeft') imgGo(-1); };
+    function closeImg() { if (imgOv) { imgOv.remove(); imgOv = null; } imgGo = null; document.removeEventListener('keydown', onKey); }
     function openImg(b) {
       closeImg();
-      const IP = C.imagePopup, d = dateOf(b.dataset.dn, week), title = String(IP.title).replace(/\{value\}/g, b.dataset.val);
+      const s = C.sections[+b.dataset.si], rule = s && s.rules && s.rules[+b.dataset.ri], list = rule ? imgsOf(rule) : [];
+      if (!list.length) return;
+      const IP = C.imagePopup, d = dateOf(b.dataset.dn, week), title = String(IP.title).replace(/\{value\}/g, b.dataset.val), n = list.length;
+      let i = 0;
       imgOv = document.createElement('div'); imgOv.className = 'ov';
       imgOv.innerHTML = '<div class="imgdlg" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><button class="x" data-close aria-label="' + esc(L.closeImage) + '">&times;</button>' +
-        '<div class="ih2"><h3>' + esc(title) + '</h3><p class="sub">' + esc(fmt(d, IP.subtitle)) + '</p></div><div class="ib"><img alt="' + esc(title) + '" src="' + esc(assetUrl(b.dataset.img)) + '"></div>' +
-        (b.dataset.cap ? '<p class="cap">' + esc(b.dataset.cap) + '</p>' : '') + '</div>';
-      imgOv.addEventListener('click', e => { if (e.target === imgOv || e.target.closest('[data-close]')) closeImg(); });
-      imgOv.querySelector('img').addEventListener('error', e => { e.target.parentNode.innerHTML = '<div class="imiss">' + esc(L.imageMissing) + '</div>'; });
+        '<div class="ih2"><h3>' + esc(title) + '</h3><p class="sub">' + esc(fmt(d, IP.subtitle)) + '</p></div>' +
+        '<div class="ib"><div class="im"></div>' + (n > 1 ? '<button type="button" class="nv pv" data-go="-1" aria-label="' + esc(L.prevImage) + '">&#8249;</button><button type="button" class="nv nx" data-go="1" aria-label="' + esc(L.nextImage) + '">&#8250;</button><span class="ct2"></span>' : '') + '</div>' +
+        (n > 1 ? '<div class="ths">' + list.map((x, k) => '<button type="button" data-to="' + k + '" aria-label="' + (k + 1) + '"><img alt="" src="' + esc(assetUrl(x.src)) + '"></button>').join('') + '</div>' : '') +
+        '<p class="cap" hidden></p></div>';
+      const im = imgOv.querySelector('.im'), cap = imgOv.querySelector('.cap');
+      const show = k => {
+        i = (k + n) % n; const it = list[i];
+        im.innerHTML = '<img alt="' + esc(title) + '" src="' + esc(assetUrl(it.src)) + '">';
+        im.querySelector('img').addEventListener('error', e => { e.target.parentNode.innerHTML = '<div class="imiss">' + esc(L.imageMissing) + '</div>'; });
+        const c = it.caption || rule.caption || ''; cap.textContent = c; cap.hidden = !c;
+        const ct = imgOv.querySelector('.ct2'); if (ct) ct.textContent = (i + 1) + ' / ' + n;
+        imgOv.querySelectorAll('.ths button').forEach((t, k2) => t.classList.toggle('on', k2 === i));
+        const on = imgOv.querySelector('.ths .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+      };
+      imgGo = dlt => show(i + dlt);
+      imgOv.addEventListener('click', e => {
+        if (e.target === imgOv || e.target.closest('[data-close]')) return closeImg();
+        const g = e.target.closest('[data-go]'), t = e.target.closest('[data-to]');
+        if (g) show(i + +g.dataset.go); else if (t) show(+t.dataset.to);
+      });
+      let x0 = null;                                     // geser di HP
+      imgOv.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+      imgOv.addEventListener('touchend', e => { if (x0 == null || n < 2) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); }, { passive: true });
+      show(0);
       box.appendChild(imgOv); document.addEventListener('keydown', onKey); imgOv.querySelector('.x').focus();
     }
 
     const onClick = e => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      if (b.dataset.img !== undefined) { openImg(b); return; }
+      if (b.dataset.ri !== undefined) { openImg(b); return; }
       if (b.dataset.w !== undefined) {
         const v = +b.dataset.w;
         if (v === 0) { week = 0; sel = todayName(); } else week = Math.max(-C.maxWeeksBack, Math.min(C.maxWeeksAhead, week + v));

@@ -15,25 +15,49 @@ window.SCHEDULE_CONFIG = {
           "match": "PDH",
           "bg": "#51677d",
           "color": "#ffffff",
-          "image": "assets/img/kemeja.jpg"
+          "images": [
+            "assets/img/kemeja.jpg"
+          ]
         },
         {
           "match": "Bebas Sopan",
           "bg": "#a9c9a4",
           "color": "#1f3d1b",
-          "image": "assets/img/bebas.jpg"
+          "images": [
+            "assets/img/bebas.jpg",
+            "assets/img/bebas2.jpg"
+          ]
         },
         {
           "match": "Kaos",
           "bg": "#8a9bb0",
           "color": "#ffffff",
-          "image": "assets/img/usams.jpg"
+          "images": [
+            {
+              "src": "assets/img/usams.jpg",
+              "caption": "USAMS T-Shirt"
+            },
+            {
+              "src": "assets/img/polo.jpg",
+              "caption": "Joyroom Polo-Shirt"
+            }
+          ],
+          "caption": "Kaos USAMS / Polo JOYROOM"
         },
         {
           "match": "Batik",
           "bg": "#e58150",
           "color": "#ffffff",
-          "image": "assets/img/all-t-shirt-preview.jpg"
+          "images": [
+            {
+              "src": "assets/img/sasirangan.png",
+              "caption": "Sasirangan"
+            },
+            {
+              "src": "assets/img/all-t-shirt-preview.jpg",
+              "caption": "Batik"
+            }
+          ]
         }
       ]
     },

@@ -15,6 +15,10 @@ const hex = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#333333';
 const parseBg = s => { const m = String(s || '').match(/#[0-9a-f]{6}/gi) || [];
   return { g: /gradient/.test(s || ''), m: m.length >= 3, c1: m[0] || '#cccccc', c3: m.length >= 3 ? m[1] : (m[1] || m[0] || '#cccccc'), c2: m.length >= 3 ? m[2] : (m[1] || m[0] || '#cccccc') }; };
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2800); };
+const imgItem = x => typeof x === 'string' ? { src: x, caption: '' } : { src: (x && x.src) || '', caption: (x && x.caption) || '' };
+const ruleImgs = r => { const a = (Array.isArray(r.images) ? r.images : []).slice(); if (r.image) a.unshift(r.image); return a.map(x => imgItem(x).src).filter(Boolean); };
+const migrate = () => cfg.sections.forEach(s => (s.rules || []).forEach(r => { if (r.image) { r.images = [r.image].concat(Array.isArray(r.images) ? r.images : []); delete r.image; } }));
+migrate();
 const kb = d => Math.max(1, Math.round(d.length * 0.75 / 1024));
 
 /* ---------- pembangun form ---------- */
@@ -29,7 +33,12 @@ const st = p => { const o = get(p), b = parseBg(o.bg);
   <span data-k="gw" style="${b.g ? '' : 'display:none'}"><input type="color" data-k="c2" value="${b.c2}"><label class="chk"><input type="checkbox" data-k="m" ${b.m ? 'checked' : ''}>Tengah</label><input type="color" data-k="c3" value="${b.c3}" style="${b.m ? '' : 'display:none'}"></span>
   <label>Teks<input type="color" data-k="tc" value="${hex(o.color)}"></label></div>`; };
 const imgSrc = v => gallery[v] || v;
-const imgField = p => { const v = get(p) || ''; return `<div class="fld"><span class="fl">Gambar popup (klik tombol pakaian ini)</span><div class="icf"><input type="text" data-p="${p}" data-t="text" list="imgs" placeholder="assets/img/nama.jpg" value="${esc(v)}"><button type="button" class="mini" data-upload="${p}">Upload</button><button type="button" class="mini" data-clrimg="${p}" title="Kosongkan">×</button><span class="th">${v ? `<img class="icp" src="${esc(imgSrc(v))}" alt="">` : ''}</span></div></div>`; };
+const imgList = (i, j) => { const r = cfg.sections[i].rules[j], arr = Array.isArray(r.images) ? r.images : [];
+  return `<div class="fld"><span class="fl">Gambar popup (bisa lebih dari satu)</span>` + arr.map((x0, k) => { const x = imgItem(x0), id = `${i}.${j}.${k}`;
+    return `<div class="irow"><span class="th">${x.src ? `<img class="icp" src="${esc(imgSrc(x.src))}" alt="">` : ''}</span><div class="ii"><input type="text" data-ip="${id}" data-ik="src" list="imgs" placeholder="assets/img/nama.jpg" value="${esc(x.src)}"><input type="text" data-ip="${id}" data-ik="caption" placeholder="Keterangan gambar ini (opsional)" value="${esc(x.caption)}"></div>
+      <div class="ia"><button type="button" class="mini" data-mvimg="${id},-1" ${k === 0 ? 'disabled' : ''}>▲</button><button type="button" class="mini" data-mvimg="${id},1" ${k === arr.length - 1 ? 'disabled' : ''}>▼</button><button type="button" class="mini" data-delimgrow="${id}">×</button></div></div>`; }).join('') +
+    `<div class="add"><button type="button" data-addimg="${i}.${j}">+ Upload gambar (bisa pilih banyak)</button><button type="button" data-addimgpath="${i}.${j}">+ Isi lokasi manual</button></div></div>`; };
+function setImgField(i, j, k, key, v) { const arr = cfg.sections[i].rules[j].images, cur = imgItem(arr[k]); cur[key] = key === 'src' ? v.trim() : v; arr[k] = cur.caption ? { src: cur.src, caption: cur.caption } : cur.src; }
 
 /* ---------- isi tiap tab ---------- */
 const tUmum = () => `
@@ -56,11 +65,11 @@ const secHTML = (s, i) => { const P = k => `sections.${i}.${k}`, n = cfg.section
   if (s.type === 'duty') return `<div class="card2">${head}<h5>Warna kartu</h5>${st(P('style'))}</div>`;
   return `<div class="card2">${head}<h5>Warna default</h5>${st(P('defaultStyle'))}<h5>Aturan warna (jika teks mengandung kata kunci) + gambar popup</h5>` +
     (s.rules || []).map((r, j) => `<div class="item"><div class="ih">${inp(P(`rules.${j}.match`), 'Kata kunci')}<button class="mini" data-delrule="${i},${j}">Hapus</button></div>${st(P(`rules.${j}`))}
-      ${imgField(P(`rules.${j}.image`))}${inp(P(`rules.${j}.caption`), 'Keterangan di bawah gambar (opsional)')}</div>`).join('') +
+      ${imgList(i, j)}${inp(P(`rules.${j}.caption`), 'Keterangan umum (dipakai jika gambar tidak punya keterangan sendiri)')}</div>`).join('') +
     `<button data-addrule="${i}">+ Aturan warna</button></div>`; };
 const tJadwal = () => `${cfg.sections.map(secHTML).join('')}<div class="add"><button data-addtable>+ Tabel mingguan (mis. Pakaian)</button><button data-addduty>+ Kartu piket</button></div>`;
 
-const usedBy = path => { const u = []; cfg.sections.forEach(s => (s.rules || []).forEach(r => { if (r.image === path) u.push(`${s.title} › ${r.match}`); })); return u; };
+const usedBy = path => { const u = []; cfg.sections.forEach(s => (s.rules || []).forEach(r => { if (ruleImgs(r).includes(path)) u.push(`${s.title} › ${r.match}`); })); return u; };
 const tGambar = () => { const keys = Object.keys(gallery); return `
   <div class="card2"><h4>Galeri gambar popup</h4>
     <p class="hint">Upload di sini atau langsung dari tab Jadwal. Gambar otomatis dikecilkan (maks. 1280px). Saat klik <b>Unduh paket (.zip)</b>, gambar yang dipakai masuk ke folder <code>assets/img/</code> di dalam zip, siap ditimpa ke folder Schedule.</p>
@@ -80,6 +89,7 @@ const tData = () => { const d = cfg.data, SY = d.source === 'sheet'; return `
 const TABS = [['umum', 'Umum', tUmum], ['tema', 'Tema', tTema], ['jadwal', 'Jadwal', tJadwal], ['gambar', 'Gambar', tGambar], ['data', 'Data', tData]];
 function setTab(t) { tab = t; store('jsTab', t); $$('[data-tab]').forEach(s => { s.hidden = s.dataset.tab !== t; }); $$('[data-tab-btn]').forEach(b => b.classList.toggle('on', b.dataset.tabBtn === t)); }
 function renderPanel() {
+  migrate();
   const keep = $('#panel').scrollTop;
   $('#tabs').innerHTML = TABS.map(t => `<button data-tab-btn="${t[0]}">${t[1]}</button>`).join('');
   $('#panel').innerHTML = TABS.map(t => `<section data-tab="${t[0]}">${t[2]()}</section>`).join('') +
@@ -153,7 +163,7 @@ function makeZip(files) {                                   // zip sederhana (ta
 }
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 function packageFiles() {
-  const used = new Set(); cfg.sections.forEach(s => (s.rules || []).forEach(r => { if (r.image && gallery[r.image]) used.add(r.image); }));
+  const used = new Set(); cfg.sections.forEach(s => (s.rules || []).forEach(r => { ruleImgs(r).forEach(p => { if (gallery[p]) used.add(p); }); }));
   return [{ name: 'js/schedule.config.js', data: new TextEncoder().encode(configText()) }].concat([...used].map(p => ({ name: p, data: imgBytes(gallery[p]) })));
 }
 
@@ -188,6 +198,9 @@ $('#panel').addEventListener('input', e => {
     const c1 = q('c1').value, c2 = q('c2').value, c3 = q('c3').value, gr = q('g').checked, mid = q('m').checked;
     q('gw').style.display = gr ? '' : 'none'; q('c3').style.display = mid ? '' : 'none';
     o.bg = !gr ? c1 : mid ? `linear-gradient(90deg,${c1} 0%,${c3} 50%,${c2} 100%)` : `linear-gradient(90deg,${c1} 0%,${c2} 100%)`; o.color = q('tc').value;
+  } else if (t.dataset.ip !== undefined) {
+    const [i, j, k] = t.dataset.ip.split('.').map(Number); setImgField(i, j, k, t.dataset.ik, t.value);
+    if (t.dataset.ik === 'src') t.closest('.irow').querySelector('.th').innerHTML = t.value.trim() ? `<img class="icp" src="${esc(imgSrc(t.value.trim()))}" alt="">` : '';
   } else if (t.dataset.r !== undefined) cfg.data.manualRows[+t.dataset.r][t.dataset.c] = t.value;
   else return;
   upd();
@@ -210,8 +223,11 @@ $('#panel').addEventListener('click', e => {
   else if (D.addduty !== undefined) S.push({ type: 'duty', label: 'Piket', title: 'Piket Baru', column: '', style: { bg: '#51677d', color: '#ffffff' }, people: {} });
   else if (D.addrule !== undefined) S[+D.addrule].rules.push({ match: '', bg: '#cccccc', color: '#111111' });
   else if (D.delrule !== undefined) { const [i, j] = D.delrule.split(',').map(Number); S[i].rules.splice(j, 1); }
-  else if (D.clrimg !== undefined) set(D.clrimg, '');
-  else if (D.delimg !== undefined) { delete gallery[D.delimg]; store('jsGallery3', JSON.stringify(gallery)); S.forEach(s => (s.rules || []).forEach(r => { if (r.image === D.delimg) r.image = ''; })); }
+  else if (D.addimg !== undefined) { uploadTarget = 'imgs:' + D.addimg; $('#file').click(); return; }
+  else if (D.addimgpath !== undefined) { const [i, j] = D.addimgpath.split('.').map(Number), r = S[i].rules[j]; r.images = r.images || []; r.images.push(''); }
+  else if (D.mvimg !== undefined) { const [id, d] = D.mvimg.split(','), [i, j, k] = id.split('.').map(Number), a = S[i].rules[j].images; [a[k], a[k + +d]] = [a[k + +d], a[k]]; }
+  else if (D.delimgrow !== undefined) { const [i, j, k] = D.delimgrow.split('.').map(Number); S[i].rules[j].images.splice(k, 1); }
+  else if (D.delimg !== undefined) { delete gallery[D.delimg]; store('jsGallery3', JSON.stringify(gallery)); S.forEach(s => (s.rules || []).forEach(r => { if (Array.isArray(r.images)) r.images = r.images.filter(x => imgItem(x).src !== D.delimg); })); }
   else if (D.addrow !== undefined) { const r = {}; allCols().forEach(c => r[c] = ''); R.push(r); renderGrid(); upd(); return; }
   else if (D.delrow !== undefined) { R.splice(+D.delrow, 1); renderGrid(); upd(); return; }
   else if (D.addcol !== undefined) { const n = $('#newcol').value.trim(); if (n && !allCols().includes(n)) { R.forEach(r => r[n] = ''); renderGrid(); upd(); } return; }
@@ -228,15 +244,17 @@ async function loadSheet() {
 
 /* ---------- bar atas & berkas ---------- */
 $('#file').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const r = await processImage(f), path = addToGallery(f, r);
-    if (uploadTarget && uploadTarget !== 'gallery') set(uploadTarget, path);
-    renderPanel(); upd(); toast(`Gambar tersimpan sebagai ${path}`); } catch (err) { toast(err.message || 'Upload gagal'); }
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  const paths = [];
+  for (const f of files) { try { paths.push(addToGallery(f, await processImage(f))); } catch (err) { toast((f.name || 'gambar') + ': ' + (err.message || 'upload gagal')); } }
+  if (!paths.length) return;
+  if (uploadTarget.startsWith('imgs:')) { const [i, j] = uploadTarget.slice(5).split('.').map(Number), r = cfg.sections[i].rules[j]; r.images = r.images || []; paths.forEach(p => { if (!r.images.some(x => imgItem(x).src === p)) r.images.push(p); }); }
+  renderPanel(); upd(); toast(paths.length === 1 ? `Gambar tersimpan sebagai ${paths[0]}` : `${paths.length} gambar ditambahkan`);
 });
 $('#open').onclick = () => $('#cfgfile').click();
 $('#cfgfile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const t = await f.text(), o = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); cfg = merge(DEF(), o); renderPanel(); upd(); toast('Config dimuat. Gambar yang sudah ada di folder assets/img tetap dipakai lewat lokasinya.'); }
+  try { const t = await f.text(), o = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); cfg = merge(DEF(), o); migrate(); renderPanel(); upd(); toast('Config dimuat. Gambar yang sudah ada di folder assets/img tetap dipakai lewat lokasinya.'); }
   catch (err) { toast('File config tidak bisa dibaca.'); }
 });
 $('#dlcfg').onclick = () => download(new Blob([configText()], { type: 'text/javascript' }), 'schedule.config.js');

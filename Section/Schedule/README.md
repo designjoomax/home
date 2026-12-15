@@ -51,14 +51,21 @@ Jika sebelumnya file ada di folder utama, **hapus file lama**: `schedule.css`, `
 
 ## Popup gambar pakaian
 
-Tombol pakaian yang punya gambar tampil dengan ikon gambar kecil; saat diklik muncul popup berisi gambar, nama pakaian, tanggal hari itu, dan keterangan.
+Tombol pakaian yang punya gambar tampil dengan ikon gambar kecil (plus angka jika gambarnya lebih dari satu); saat diklik muncul popup berisi nama pakaian, tanggal hari itu, dan gambarnya. **Satu pakaian bisa punya banyak gambar**: popup menjadi slider dengan tombol ‹ ›, thumbnail, penghitung ("2 / 5"), keterangan per gambar, geser di HP, dan tombol panah keyboard.
 
-- Atur di demo: tab **Jadwal** > aturan warna (mis. "Bebas Sopan") > **Upload** gambar. Gambar otomatis dikecilkan (maks. 1280px) dan diberi nama `assets/img/<nama-file>.jpg/png/svg`.
-- Di config, gambar ada pada aturan warna: `{ match: 'Bebas Sopan', bg: '#a9c9a4', color: '#1f3d1b', image: 'assets/img/bebas-sopan.jpg', caption: 'Kaos polos, celana panjang.' }`.
-- Gambar yang sudah ada di folder bisa langsung ditulis lokasinya di kolom gambar, tanpa upload ulang.
-- Aturan warna dicocokkan lewat kata kunci pada teks pakaian, jadi satu gambar berlaku untuk semua hari dengan pakaian yang sama.
-- Tutup dengan tombol ×, klik di luar gambar, atau tekan Esc. Jika file gambar tidak ketemu, muncul pesan "Gambar belum tersedia".
-- Teks popup: `imagePopup.title` (`{value}` = teks pakaian), `imagePopup.subtitle` (token tanggal), ikon kecil `imagePopup.showHint`.
+- Atur di demo: tab **Jadwal** > aturan warna (mis. "Bebas Sopan") > **+ Upload gambar** (boleh pilih banyak file sekaligus). Gambar otomatis dikecilkan (maks. 1280px) dan diberi nama `assets/img/<nama-file>.jpg/png/svg`. Tiap gambar bisa diberi keterangan sendiri dan diurutkan dengan ▲ ▼.
+- Di config, gambar ada pada aturan warna sebagai daftar `images`:
+  ```js
+  { match: 'Bebas Sopan', bg: '#a9c9a4', color: '#1f3d1b',
+    caption: 'Kaos polos, celana panjang.',                 // keterangan umum (dipakai jika gambar tidak punya keterangan sendiri)
+    images: ['assets/img/bebas-1.jpg',
+             { src: 'assets/img/bebas-2.jpg', caption: 'Tampak samping' }] }
+  ```
+  Format lama satu gambar (`image: 'assets/img/x.jpg'`) tetap jalan, dan otomatis diubah jadi `images` saat dibuka di demo.
+- Gambar yang sudah ada di folder bisa langsung ditulis lokasinya (**+ Isi lokasi manual**), tanpa upload ulang.
+- Aturan warna dicocokkan lewat kata kunci pada teks pakaian, jadi satu daftar gambar berlaku untuk semua hari dengan pakaian yang sama.
+- Tutup dengan tombol ×, klik di luar, atau tekan Esc. Jika satu gambar tidak ketemu, muncul pesan "Gambar belum tersedia" dan gambar lain tetap bisa dibuka.
+- Teks popup: `imagePopup.title` (`{value}` = teks pakaian), `imagePopup.subtitle` (token tanggal), ikon kecil `imagePopup.showHint`; teks tombol di `labels.prevImage` / `labels.nextImage` / `labels.closeImage`.
 
 ## Ukuran
 
@@ -85,7 +92,7 @@ Semua opsi opsional; yang tidak ditulis memakai bawaan di `js/schedule.js`. Disi
 | `showDate` / `dateFormat` | `true` / `'{DD}, {MMMM} {YYYY}'` | Tampil/sembunyikan tanggal; token `{DD} {D} {MM} {MMM} {MMMM} {YYYY} {dddd}` |
 | `showNav`, `maxWeeksBack`, `maxWeeksAhead` | `true`, `0`, `8` | Navigasi minggu dan batasnya |
 | `showDayDate`, `dayTabs` | `true`, `'auto'` | Tanggal kecil di bawah hari; tab pilih hari (`'auto'`, `true`, `false`) |
-| `labels` | | `prevWeek`, `nextWeek`, `backToToday`, `closeImage`, `imageMissing` |
+| `labels` | | `prevWeek`, `nextWeek`, `backToToday`, `closeImage`, `imageMissing`, `prevImage`, `nextImage` |
 | `imagePopup` | | `title`, `subtitle`, `showHint` |
 | `data` | | `source` (`'sheet'`/`'manual'`), `sheetUrl`, `refreshMinutes`, `fallbackToManual`, `dayColumn`, `days`, `manualRows` |
 | `theme` | | `font`, `fontUrl`, `text`, `muted`, `cardBg`, `cardBorder`, `highlight`, `radius`, `maxWidth`, `shadow`, `scale` |
@@ -98,7 +105,7 @@ Semua opsi opsional; yang tidak ditulis memakai bawaan di `js/schedule.js`. Disi
 { type: 'table', label: 'Jadwal', title: 'Pakaian', column: 'Pakaian',          // tabel seminggu
   defaultStyle: { bg: '#e5e7eb', color: '#333' },
   rules: [ { match: 'PDH', bg: '#51677d', color: '#fff' },
-           { match: 'Bebas Sopan', bg: '#a9c9a4', color: '#1f3d1b', image: 'assets/img/bebas-sopan.jpg', caption: '...' } ] }
+           { match: 'Bebas Sopan', bg: '#a9c9a4', color: '#1f3d1b', images: ['assets/img/bebas-1.jpg', 'assets/img/bebas-2.jpg'], caption: '...' } ] }
 { type: 'duty', label: 'Piket', title: 'Sampah', column: 'Piket Sampah',        // kartu petugas
   style: { bg: '#51677d', color: '#fff' }, people: { Helmi: { bg: '#000', color: '#fff' } } }
 ```
@@ -158,6 +165,6 @@ Catatan: di versi Google Sheet tidak ada folder `assets/`, jadi gambar popup pak
 | Pengaturan baru tidak muncul di web | Cache jsDelivr: tunggu beberapa menit, atau pakai `@commit-hash` / purge cache |
 | Tampil dengan pengaturan bawaan | `js/schedule.config.js` belum ikut diupload, atau salah folder (harus di `js/`) |
 | Tampilan polos tanpa gaya | `css/schedule.css` tidak ikut diupload (harus di folder `css/` sejajar dengan `js/`) |
-| Popup: "Gambar belum tersedia" | File di `assets/img/` belum diupload atau nama/lokasinya beda dengan isi `image` |
+| Popup: "Gambar belum tersedia" | File di `assets/img/` belum diupload atau nama/lokasinya beda dengan isi `images` |
 | Data tidak muncul | Link CSV salah / tab belum dipublikasikan; nama kolom tidak sama dengan `column` |
 | Kartu piket menampilkan "-" | Nama kolom di config tidak sama dengan header sheet |
