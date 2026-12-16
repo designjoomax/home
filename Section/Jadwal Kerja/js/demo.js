@@ -236,7 +236,9 @@ function fillPJ() {
 const tPaket = () => { const V = cfg.verify; return `
   ${chk('verify.enabled', 'Aktifkan popup paket (tombol Get Verified)')}
   <div class="card2"><h4>Tampilan kartu paket</h4>
-    ${chk('verify.showNormalPrice', 'Tampilkan harga normal (dicoret) di atas harga promo')}${chk('verify.showThumb', 'Tampilkan thumb di atas kartu')}${chk('verify.uppercaseName', 'Nama paket HURUF BESAR')}
+    ${chk('verify.showNormalPrice', 'Tampilkan harga normal (dicoret) di atas harga promo')}${inp('verify.normalPriceSize', 'Ukuran harga coret (mis. 18px, 20px)')}
+    ${chk('verify.priceAnimation.enabled', 'Animasi angka harga promo berputar (number scrolling)')}<div class="row3">${inp('verify.priceAnimation.interval', 'Ulang tiap (detik)', 'number', 'min="1" step="0.5"')}${inp('verify.priceAnimation.duration', 'Lama putaran (detik)', 'number', 'min="0.3" step="0.1"')}${inp('verify.priceAnimation.stagger', 'Jeda antar kartu (detik)', 'number', 'min="0" step="0.05"')}</div>
+    ${chk('verify.showThumb', 'Tampilkan thumb di atas kartu')}${chk('verify.uppercaseName', 'Nama paket HURUF BESAR')}
     <div class="fld"><span class="fl">Ikon bawaan benefit (untuk benefit yang belum dipilihkan ikon)</span><div class="icf"><button type="button" class="ibtn" data-picki="def" title="Pilih ikon">${icoBtn(V.featureIcon)}</button><span class="hint">Ikon per benefit dipilih di tiap paket di bawah.</span></div></div></div>
   <div class="card2"><h4>Fixs.Arts Checkout</h4>
     ${chk('verify.checkout.enabled', 'Arahkan tombol paket ke Fixs.Arts Checkout')}

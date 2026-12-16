@@ -12,13 +12,16 @@ window.JADWAL_KERJA_CONFIG = {
     }
   },
   "verify": {
+    "priceAnimation": {
+      "interval": 4
+    },
     "plans": [
       {
         "id": "basic",
         "name": "Basic",
         "normalPrice": "Rp15.000",
         "price": "Rp5.000",
-        "period": "/ 3 Bulan",
+        "period": "/ 1 Bulan",
         "desc": "Pilihan tepat untuk memulai.",
         "thumb": "ocean",
         "thumbImage": "assets/thumb/Basic.png",
@@ -73,7 +76,7 @@ window.JADWAL_KERJA_CONFIG = {
         "name": "Platinum",
         "normalPrice": "Rp50.000",
         "price": "Rp25.000",
-        "period": "/ 1 Tahun",
+        "period": "/ 6 Bulan",
         "desc": "Eksklusivitas maksimal untuk profil kamu.",
         "thumb": "royal",
         "thumbImage": "assets/thumb/Platinum.png",

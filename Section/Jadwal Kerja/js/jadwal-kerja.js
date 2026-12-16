@@ -90,6 +90,8 @@
       // Jika script checkout tidak dimuat, tombol memakai alur lama (url paket / pesan terima kasih).
       checkout: { enabled: true, product: 'verified-badge', productName: 'Verified Badge', siteName: 'Joomax' },   // productName & siteName hanya dipakai demo untuk membuat products.json
       showNormalPrice: true,                 // harga normal (dicoret) di atas harga promo
+      normalPriceSize: '18px',               // ukuran harga normal (dicoret)
+      priceAnimation: { enabled: true, interval: 3, duration: 1.2, stagger: 0.12 },   // angka harga promo berputar (number scrolling). interval = detik antar putaran, duration = lama satu putaran (detik), stagger = jeda antar kartu (detik)
       showThumb: true,                       // gambar thumb di atas tiap kartu paket
       uppercaseName: true,                   // nama paket HURUF BESAR
       featureIcon: 'check',                  // ikon bawaan untuk benefit (lihat daftar ikon di demo)
@@ -352,7 +354,7 @@
     const old = box.querySelector('.ov'); if (old) old.remove();
     const vt = (B.types || []).find(t => t.id === B.verifiedType), vIcon = (vt && vt.icon) || '';
     const rep = (t, p, enc) => String(t == null ? '' : t).replace(/\{(name|plan|id)\}/g, (_, k) => { const v = k === 'name' ? (name || '') : p ? (k === 'plan' ? p.name : p.id) : ''; return enc ? encodeURIComponent(v) : v; });
-    const ov = document.createElement('div'); ov.className = 'ov';
+    const ov = document.createElement('div'); ov.className = 'ov'; if (V.normalPriceSize) ov.style.setProperty('--p0s', V.normalPriceSize);
     const co = V.checkout || {}, fa = p => co.enabled !== false && (p.product || co.product) ? { product: p.product || co.product, pkg: p.package || p.id } : null;
     const featHTML = (p, f) => { const o = typeof f === 'string' ? { text: f } : f || {};
       return '<li><span class="fi">' + featIcon(o.icon || p.featureIcon || V.featureIcon || 'check') + '</span><span class="ft">' + esc(o.text) + (o.note ? '<small>' + esc(o.note) + '</small>' : '') + '</span></li>'; };
@@ -362,10 +364,18 @@
       if (p.thumbImage) return '<img class="thumb-img" data-pid="' + esc(p.id) + '" alt="" decoding="async" src="' + esc(iconUrl(p.thumbImage)) + '">';   // gambar sendiri: ukuran mengikuti proporsi aslinya
       return THUMBS.includes(p.thumb) ? tplThumb(p) : '';
     };
+    const STRIP = Array.from({ length: 30 }, (_, i) => '<i>' + (i % 10) + '</i>').join('');
+    const priceHTML = t => {                              // tiap digit = gulungan angka 0-9 yang bisa berputar; teks lain (Rp, titik) statis
+      const s = String(t == null ? '' : t), total = (s.match(/\d/g) || []).length;
+      if (!total || (V.priceAnimation || {}).enabled === false) return '<b>' + esc(s) + '</b>';
+      let n = 0; return '<b class="pr" aria-label="' + esc(s) + '">' + Array.from(s).map(ch => /\d/.test(ch)
+        ? '<span class="dg" aria-hidden="true"><span class="fin">' + ch + '</span><span class="rl" style="--e:' + (+ch + 10 * (++n === total ? 2 : 1)) + '">' + STRIP + '</span></span>'
+        : '<span class="pc" aria-hidden="true">' + esc(ch) + '</span>').join('') + '</b>';
+    };
     const planHTML = p => '<div class="plan' + (p.popular ? ' pop' : '') + '" style="--pc:' + esc(p.color || '#1b8fe6') + '">' + (p.popular ? '<span class="ptag">' + esc(V.popularText) + '</span>' : '') + thumbHTML(p) +
       '<div class="pbody"><div class="pn">' + esc(p.name) + '</div>' + (p.desc ? '<p class="pd">' + esc(p.desc) + '</p>' : '') +
       '<div class="ppr">' + (V.showNormalPrice !== false ? (p.normalPrice ? '<s class="p0">' + esc(p.normalPrice) + '</s>' : '<span class="p0">&nbsp;</span>') : '') +
-      '<div class="pp"><b>' + esc(p.price) + '</b><small>' + esc(p.period) + '</small></div></div>' +
+      '<div class="pp">' + priceHTML(p.price) + '<small>' + esc(p.period) + '</small></div></div>' +
       '<ul class="pf">' + (p.features || []).map(f => featHTML(p, f)).join('') + '</ul>' +
       (fa(p) ? '<a class="pb" role="button" tabindex="0" data-plan="' + esc(p.id) + '" data-fa-product="' + esc(fa(p).product) + '" data-fa-package="' + esc(fa(p).pkg) + '">' + esc(p.button || 'Pilih ' + p.name) + '</a>'
         : '<button class="pb" data-plan="' + esc(p.id) + '">' + esc(p.button || 'Pilih ' + p.name) + '</button>') + '</div></div>';
@@ -373,9 +383,19 @@
       '<div class="dh"><h3>' + esc(V.title) + '</h3><p>' + esc(rep(V.subtitle)) + '</p></div><div class="plans' + (V.uppercaseName !== false ? ' up' : '') + '">' + V.plans.map(planHTML).join('') + '</div></div>';
     box.appendChild(ov); fixImgs(ov);
     ov.querySelectorAll('img.thumb-img').forEach(img => img.addEventListener('error', () => { const p = V.plans.find(x => x.id === img.dataset.pid); if (p) img.outerHTML = tplThumb(p); }, { once: true }));   // gambar gagal dimuat: pakai thumb template
+    let pT = 0, pI = 0;
     const onKey = e => { if (e.key === 'Escape') close(); };
-    const close = () => { document.removeEventListener('keydown', onKey); ov.remove(); if (onClose) onClose(); };
+    const close = () => { clearTimeout(pT); clearInterval(pI); document.removeEventListener('keydown', onKey); ov.remove(); if (onClose) onClose(); };
     document.addEventListener('keydown', onKey);
+    // number scrolling: angka harga promo berputar dari 0 ke harga, diulang tiap interval detik
+    const PA = V.priceAnimation || {}, pdur = Math.max(.3, +PA.duration || 1.2) * 1000, pstag = (PA.stagger != null ? Math.max(0, +PA.stagger) : .12) * 1000;
+    const playPrice = () => {
+      if (PA.enabled === false || document.hidden || !ov.isConnected || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      ov.querySelectorAll('.plan').forEach((pl, pi) => pl.querySelectorAll('.pr .rl').forEach((rl, k) => { if (!rl.animate) return;
+        const e = +rl.style.getPropertyValue('--e');
+        rl.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + (-e * 1.1) + 'em)' }], { duration: pdur + k * 90, delay: pi * pstag, easing: 'cubic-bezier(.2,.75,.2,1)' }); }));
+    };
+    if (PA.enabled !== false) { pT = setTimeout(playPrice, 450); pI = setInterval(playPrice, Math.max(1000, Math.max(+PA.interval || 3, pdur / 1000 + .5 + pstag * 2 / 1000) * 1000)); }
     ov.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('a[data-plan]')) { e.preventDefault(); e.target.click(); } });
     ov.addEventListener('click', e => {
       if (e.target === ov || e.target.closest('[data-close]')) return close();

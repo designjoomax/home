@@ -377,3 +377,18 @@ Di View All, chip divisi, ringkasan ("Hari ini: 18 masuk · 0 OFF"), dan chip sh
 
 - Atur `filters: { enabled: true, collapsed: true }`. `collapsed: false` menampilkan semuanya langsung seperti sebelumnya (tanpa tombol).
 - Teks tombol di `texts.filter` dan `texts.resetFilter`. Semuanya ada di demo (tab **Tampilan** dan **Teks**).
+
+## Popup paket: harga promo berputar dan harga coret
+
+- **Number scrolling**: angka harga promo (mis. `Rp15.000`) berputar seperti odometer dari 0 sampai harga sebenarnya, lalu diulang tiap beberapa detik. Digit paling kanan berputar paling jauh, dan antar kartu ada jeda kecil supaya berurutan. Atur di `verify.priceAnimation`:
+
+  | Pengaturan | Isi |
+  |---|---|
+  | `enabled` | `true` / `false` (on/off) |
+  | `interval` | jeda antar putaran dalam detik (bawaan 3) |
+  | `duration` | lama satu putaran dalam detik (bawaan 1.2) |
+  | `stagger` | jeda antar kartu dalam detik (bawaan 0.12) |
+
+  Berhenti sendiri saat popup ditutup, tab tidak aktif, atau perangkat memilih "kurangi gerakan". Harga tetap terbaca benar oleh pembaca layar (`aria-label`), dan teks selain angka (Rp, titik) tidak ikut berputar.
+- **Harga coret** sekarang lebih besar: bawaan `18px` (sebelumnya 12px) dengan garis coret lebih tebal. Ubah lewat `verify.normalPriceSize` (mis. `'20px'`).
+- Semuanya ada di demo, tab **Paket**.
