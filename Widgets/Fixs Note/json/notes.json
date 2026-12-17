@@ -1,0 +1,65 @@
+{
+  "title": "Catatan",
+  "notes": [
+    {
+      "id": "tugas-hari-ini",
+      "label": "Pengingat",
+      "time": "now",
+      "title": "Tugas Hari Ini",
+      "color": "yellow",
+      "body": [
+        "- [x] Perbarui website portofolio.",
+        "- [x] Balas masukan klien.",
+        "- [x] Jadwalkan posting.",
+        "- [ ] Ekspor aset untuk developer.",
+        "- [ ] Promosikan posting terbaik."
+      ],
+      "tags": [
+        "kerja"
+      ]
+    },
+    {
+      "id": "ide-konten",
+      "label": "Ide",
+      "time": "09:00",
+      "title": "Ide Konten",
+      "color": "purple",
+      "body": [
+        "- [ ] Video di balik layar.",
+        "- [ ] Tips desain minimalis.",
+        "- [ ] Studi kasus proyek."
+      ],
+      "tags": [
+        "ide"
+      ]
+    },
+    {
+      "id": "pengumuman",
+      "label": "Info",
+      "time": "",
+      "title": "Pengumuman",
+      "color": "blue",
+      "body": [
+        "Tulis pengumuman website di sini.",
+        "- Jam layanan 09.00 - 17.00"
+      ],
+      "tags": [
+        "info"
+      ]
+    },
+    {
+      "id": "belanja",
+      "label": "Daftar",
+      "time": "",
+      "title": "Belanja",
+      "color": "green",
+      "body": [
+        "- [ ] Kertas cetak.",
+        "- [ ] Tinta printer."
+      ],
+      "tags": [
+        "lain"
+      ]
+    }
+  ]
+}
