@@ -79,7 +79,7 @@ window.CONFIG = {
   "button": {
     "style": "both",
     "align": "center",
-    "startOpen": false
+    "startOpen": true
   },
   "animation": {
     "enabled": true,
