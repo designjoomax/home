@@ -1,6 +1,6 @@
 # PRS — Fixs Note
 
-Versi 6.0.0 · 2026-12-17
+Versi 7.0.0 · 2026-12-17
 
 ## Spesifikasi
 - Section note untuk berbagai website; tiap website punya isi dan config sendiri. Gratis, vanilla JS, tanpa backend/API key.
@@ -53,6 +53,8 @@ Muat: config → schema → store → komponen. Demo mengambil isi awal dari pre
 - 5.0.0 animasi diringankan, warna & kontras, sudut per sisi. Urutan muat: config → schema → color → store → komponen.
 
 - 6.0.0 ukuran otomatis/manual, tombol buka/tutup. Terpasang di website user lewat jsDelivr (repo designjoomax/home, `Widgets/Fixs Note/`).
+
+- 7.0.0 warna tombol (`button.color`, `button.textColor`, kosong = otomatis). `?v=N` pada tag skrip diteruskan ke CSS untuk melewati cache browser.
 
 ## Pending
 - Adapter spreadsheet, lalu tulis/edit dengan kontrol akses.

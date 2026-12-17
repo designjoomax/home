@@ -168,3 +168,5 @@ time{color:var(--t-time);opacity:1}
 .arrow{width:30px;height:30px;margin-top:-15px}
 .arrow.prev{left:-14px}.arrow.next{right:-14px}
 .fold-in{margin-inline:-16px;padding-inline:16px}
+/* Warna tombol Note (diatur di config) */
+.fab,.fab:hover{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg)}

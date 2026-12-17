@@ -79,7 +79,9 @@ window.CONFIG = {
   "button": {
     "style": "both",
     "align": "center",
-    "startOpen": true
+    "startOpen": true,
+    "color": "#de0d0d",
+    "textColor": "#ff0000"
   },
   "animation": {
     "enabled": true,

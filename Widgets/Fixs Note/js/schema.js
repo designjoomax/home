@@ -50,7 +50,9 @@
     { title: "Tombol Note", items: [
       S("button.style", "Isi tombol", "both", [["both", "Ikon + teks"], ["icon", "Ikon saja"], ["text", "Teks saja"]]),
       S("button.align", "Posisi tombol", "center", [["flex-start", "Kiri"], ["center", "Tengah"], ["flex-end", "Kanan"]]),
-      T("button.startOpen", "Terbuka dari awal", false)
+      T("button.startOpen", "Terbuka dari awal", false),
+      { path: "button.color", label: "Warna tombol", def: "", type: "ink" },
+      { path: "button.textColor", label: "Warna teks & ikon", def: "", type: "ink" }
     ] },
     { title: "Sudut", items: [
       T("layout.cornerLink", "Samakan 4 sudut", true),

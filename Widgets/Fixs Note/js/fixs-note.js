@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var me = document.currentScript;
-  var CSS_URL = me ? new URL("../css/fixs-note.css", me.src).href : "css/fixs-note.css";
+  var CSS_URL = me ? new URL("../css/fixs-note.css", me.src).href + new URL(me.src).search : "css/fixs-note.css";
   var Schema = window.FixsSchema;
   var Color = window.FixsColor;
   function icon() {
@@ -131,6 +131,9 @@
       this.setAttribute("data-mode", mode);
       st.maxWidth = c.layout.maxWidth ? c.layout.maxWidth + "px" : "";
       st.marginInline = c.layout.maxWidth ? "auto" : "";
+      var bg = c.button.color || c.theme.accent, fg = c.button.textColor || "#ffffff";
+      st.setProperty("--btn-bg", bg);
+      st.setProperty("--btn-fg", c.theme.autoContrast ? Color.ensure(fg, [bg], c.theme.contrast) : fg);
       this.setAttribute("data-theme", c.theme.mode);
       this.toggleAttribute("data-still", !c.animation.enabled);
       this.toggleAttribute("data-hover", c.animation.enabled && c.animation.hover);
