@@ -53,7 +53,7 @@ window.CONFIG = {
     "mode": "toggle",
     "sizeMode": "manual",
     "perView": 5,
-    "scale": 50,
+    "scale": 70,
     "maxWidth": 0,
     "arrange": "row",
     "shape": "layered",
@@ -79,7 +79,7 @@ window.CONFIG = {
   "button": {
     "style": "both",
     "align": "center",
-    "startOpen": true,
+    "startOpen": false,
     "color": "#de0d0d",
     "textColor": "#ff0000"
   },
@@ -99,7 +99,7 @@ window.CONFIG = {
     "frame": true,
     "title": true,
     "search": true,
-    "tags": true,
+    "tags": false,
     "arrows": true,
     "dots": true,
     "drag": true,
