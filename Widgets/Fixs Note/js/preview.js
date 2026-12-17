@@ -10,7 +10,8 @@
   window.addEventListener("message", function (e) {
     if (e.source !== window.parent || (!local && e.origin !== location.origin)) return;
     var m = e.data || {};
-    if (m.type === "fixs:config") { theme(m.config); note.editing = !!m.edit; note.config = m.config; if (m.open != null) note.toggle(m.open); }
+    if (m.type === "fixs:config") { theme(m.config); note.editing = !!m.edit; note.config = m.config; }
+    if (m.type === "fixs:toggle") note.toggle(!note.open);
     if (m.type === "fixs:notes") note.notes = window.FixsNoteStore.normalize(m.data);
     if (m.type === "fixs:focus") note.focusNote(m.id);
   });

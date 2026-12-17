@@ -36,12 +36,21 @@
       R("font.size", "Ukuran", 15, 12, 20, 1, "px")
     ] },
     { title: "Layout", items: [
-      S("layout.mode", "Posisi", "inline", [["inline", "Menempel"], ["floating", "Melayang"], ["panel", "Panel samping"]]),
+      S("layout.mode", "Posisi", "toggle", [["toggle", "Tombol buka/tutup"], ["inline", "Selalu tampil"], ["floating", "Melayang"], ["panel", "Panel samping"]]),
+      S("layout.sizeMode", "Ukuran", "auto", [["auto", "Otomatis"], ["manual", "Manual"]]),
+      R("layout.perView", "Kartu per layar", 3, 1, 5, 1, ""),
+      R("layout.scale", "Skala", 75, 50, 130, 5, "%"),
+      R("layout.maxWidth", "Lebar maksimal (0 = penuh)", 0, 0, 1400, 20, "px"),
       S("layout.arrange", "Susunan", "row", [["row", "Berbaris (swipe)"], ["grid", "Grid"]]),
       S("layout.shape", "Gaya kartu", "layered", SHAPES),
       R("layout.width", "Lebar kartu", 340, 240, 460, 10, "px"),
       R("layout.height", "Tinggi kartu", 410, 260, 560, 10, "px"),
       R("layout.gap", "Jarak", 20, 8, 48, 2, "px")
+    ] },
+    { title: "Tombol Note", items: [
+      S("button.style", "Isi tombol", "both", [["both", "Ikon + teks"], ["icon", "Ikon saja"], ["text", "Teks saja"]]),
+      S("button.align", "Posisi tombol", "center", [["flex-start", "Kiri"], ["center", "Tengah"], ["flex-end", "Kanan"]]),
+      T("button.startOpen", "Terbuka dari awal", false)
     ] },
     { title: "Sudut", items: [
       T("layout.cornerLink", "Samakan 4 sudut", true),
@@ -83,7 +92,7 @@
       X("text.done", "Selesai", "Selesai"),
       X("text.add", "Isian tugas baru", "Tugas baru"),
       X("text.search", "Isian cari", "Cari catatan"),
-      X("text.open", "Tombol buka", "Catatan")
+      X("text.open", "Tombol buka", "Note")
     ] }
   ];
 

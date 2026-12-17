@@ -50,14 +50,18 @@ window.CONFIG = {
     "size": 15
   },
   "layout": {
-    "mode": "inline",
+    "mode": "toggle",
+    "sizeMode": "auto",
+    "perView": 4,
+    "scale": 70,
+    "maxWidth": 0,
     "arrange": "row",
     "shape": "layered",
     "width": 340,
     "height": 410,
     "gap": 20,
     "cornerLink": true,
-    "radius": 40,
+    "radius": 24,
     "corner": {
       "tl": 40,
       "tr": 40,
@@ -71,6 +75,11 @@ window.CONFIG = {
       "notes",
       "dots"
     ]
+  },
+  "button": {
+    "style": "both",
+    "align": "center",
+    "startOpen": true
   },
   "animation": {
     "enabled": true,
@@ -104,7 +113,7 @@ window.CONFIG = {
     "done": "Selesai",
     "add": "Tugas baru",
     "search": "Cari catatan",
-    "open": "Catatan"
+    "open": "Note"
   },
   "notes": {
     "order": [],

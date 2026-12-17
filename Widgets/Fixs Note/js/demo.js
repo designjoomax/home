@@ -6,7 +6,7 @@
   var copyOf = function (o) { return JSON.parse(JSON.stringify(o)); };
   var cfg = S.clean(window.CONFIG);
   var data = null, history = [], pos = 0, saved = "", dir = null;
-  var open = false, tab = "content", sel = null, editing = true, inkOpen = false;
+  var tab = "content", sel = null, editing = true, inkOpen = false;
   var snap = function () { return JSON.stringify({ c: cfg, d: data }); };
   var frame = $("preview"), panel = $("panel");
   var target = location.protocol === "file:" ? "*" : location.origin;
@@ -19,7 +19,7 @@
   }
   function post(msg) { if ($("live").checked && frame.contentWindow) frame.contentWindow.postMessage(msg, target); }
   function push() {
-    post({ type: "fixs:config", config: cfg, open: open, edit: editing });
+    post({ type: "fixs:config", config: cfg, edit: editing });
     if (data) post({ type: "fixs:notes", data: data });
     if (sel) post({ type: "fixs:focus", id: sel });
   }
@@ -112,7 +112,7 @@
     });
     input.addEventListener("change", function () {
       S.set(cfg, it.path, value()); commit();
-      if (it.path === "layout.cornerLink") build();
+      if (it.path === "layout.cornerLink" || it.path === "layout.sizeMode") build();
     });
     return h("label", { class: "row " + it.type }, h("span", null, it.label), out, input);
   }
@@ -402,6 +402,9 @@
         var d = section(g.title);
         g.items.forEach(function (it) {
           var corner = it.path === "layout.radius" ? true : it.path.indexOf("layout.corner.") === 0 ? false : null;
+          var auto = cfg.layout.sizeMode === "auto";
+          if (it.path === "layout.scale" && auto) return;
+          if (it.path === "layout.perView" && !auto) return;
           if (corner === null || corner === cfg.layout.cornerLink) d.append(control(it));
         });
         all.push(d);
@@ -536,7 +539,7 @@
   $("undo").addEventListener("click", function () { travel(-1); });
   $("redo").addEventListener("click", function () { travel(1); });
   $("reset").addEventListener("click", function () { change(function () { var keep = cfg.theme.custom; cfg = S.clean({}); cfg.theme.custom = keep; }); });
-  $("openNote").addEventListener("click", function () { open = !open; push(); });
+  $("openNote").addEventListener("click", function () { post({ type: "fixs:toggle" }); });
   $("live").addEventListener("change", function () {
     frame.parentElement.hidden = !this.checked;
     if (this.checked) push();

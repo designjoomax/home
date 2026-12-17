@@ -5,6 +5,14 @@
   var CSS_URL = me ? new URL("../css/fixs-note.css", me.src).href : "css/fixs-note.css";
   var Schema = window.FixsSchema;
   var Color = window.FixsColor;
+  function icon() {
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    path.setAttribute("d", "M6 3h12a3 3 0 0 1 3 3v8l-7 7H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM14 21v-4a3 3 0 0 1 3-3h4M7.5 8h9M7.5 12h5");
+    svg.append(path);
+    return svg;
+  }
   var FONTS = {
     sans: '-apple-system,BlinkMacSystemFont,Inter,"Segoe UI",system-ui,sans-serif',
     serif: 'Georgia,"Times New Roman",serif',
@@ -59,7 +67,7 @@
         this.shadowRoot.addEventListener("click", (e) => { if (this.editing) this.pick(e); }, true);
       }
       this.cfg = this.cfg || Schema.clean(window.CONFIG);
-      this.q = ""; this.tag = ""; this.open = false;
+      this.q = ""; this.tag = ""; this.open = this.cfg.layout.mode === "toggle" && this.cfg.button.startOpen;
       this.scheme = window.matchMedia("(prefers-color-scheme: dark)");
       this.onScheme = this.onScheme || (() => { if (this.cfg.theme.mode === "auto") this.render(); });
       this.scheme.addEventListener("change", this.onScheme);
@@ -67,7 +75,7 @@
         document.addEventListener("DOMContentLoaded", () => this.load(), { once: true });
       } else this.load();
     }
-    disconnectedCallback() { clearInterval(this.timer); this.dropPop(); this.scheme.removeEventListener("change", this.onScheme); }
+    disconnectedCallback() { if (this.watch) this.watch.disconnect(); clearInterval(this.timer); this.dropPop(); this.scheme.removeEventListener("change", this.onScheme); }
     attributeChangedCallback(name, old, val) { if (this.shadowRoot && old !== val) this.load(); }
 
     set config(c) { this.cfg = Schema.clean(c); if (this.shadowRoot) this.render(); }
@@ -96,12 +104,16 @@
     }
 
     toggle(open) {
-      if (this.cfg.layout.mode === "inline" || !this.box) return;
+      var mode = this.cfg.layout.mode;
+      if (mode === "inline" || !this.holder) return;
       this.open = open;
-      this.box.classList.toggle("open", open);
-      this.box.inert = !open;
+      this.holder.classList.toggle("open", open);
+      this.holder.inert = !open;
       this.fab.setAttribute("aria-expanded", String(open));
-      if (open) { this.box.querySelector(".close").focus(); this.sync(); }
+      if (mode === "toggle") {
+        if (open) { this.track.classList.remove("enter"); void this.track.offsetWidth; this.track.classList.add("enter"); this.sync(); }
+        else if (this.holder.contains(this.shadowRoot.activeElement)) this.fab.focus({ preventScroll: true });
+      } else if (open) { this.box.querySelector(".close").focus(); this.sync(); }
     }
 
     visibleNotes() {
@@ -117,6 +129,8 @@
       var c = this.cfg, f = c.features, mode = c.layout.mode, root = this.shadowRoot;
       var st = this.style;
       this.setAttribute("data-mode", mode);
+      st.maxWidth = c.layout.maxWidth ? c.layout.maxWidth + "px" : "";
+      st.marginInline = c.layout.maxWidth ? "auto" : "";
       this.setAttribute("data-theme", c.theme.mode);
       this.toggleAttribute("data-still", !c.animation.enabled);
       this.toggleAttribute("data-hover", c.animation.enabled && c.animation.hover);
@@ -165,24 +179,39 @@
         notes: rail,
         dots: f.dots && c.layout.arrange === "row" ? this.dots : null
       };
-      this.box = h("section", { class: "box " + mode + (f.frame || mode !== "inline" ? " framed" : ""), "aria-label": "Catatan" });
-      if (mode !== "inline") this.box.append(button("close", "Tutup", "✕", () => this.toggle(false)));
+      this.box = h("section", { class: "box " + mode + (f.frame || mode === "floating" || mode === "panel" ? " framed" : ""), "aria-label": "Catatan" });
+      if (mode === "floating" || mode === "panel") this.box.append(button("close", "Tutup", "✕", () => this.toggle(false)));
       c.layout.blocks.forEach((k) => { if (parts[k]) this.box.append(parts[k]); });
       if (this.sample) this.box.append(h("p", { class: "info" }, "Contoh isi. notes.json terbaca setelah di-hosting."));
 
+      // holder = elemen yang dibuka/ditutup
+      var holder = mode === "toggle" ? h("div", { class: "fold" }, h("div", { class: "fold-in" }, this.box)) : this.box;
+      this.holder = holder;
       var link = h("link", { rel: "stylesheet", href: CSS_URL });
-      link.addEventListener("load", () => { if (this.box) { this.box.style.display = ""; if (this.want) this.focusNote(this.want, true); this.sync(); } });
+      link.addEventListener("load", () => {
+        if (!this.holder) return;
+        this.holder.style.display = "";
+        this.fit();
+        if (this.want) this.focusNote(this.want, true);
+        this.sync();
+      });
       var old = root.querySelector("link");
-      if (old) root.replaceChildren(old, this.box);
-      else { this.box.style.display = "none"; root.replaceChildren(link, this.box); }
+      if (old) root.replaceChildren(old, holder);
+      else { holder.style.display = "none"; root.replaceChildren(link, holder); }
 
       this.fab = null;
       if (mode !== "inline") {
-        this.fab = button("fab " + mode, c.text.open, c.text.open, () => this.toggle(!this.open));
+        var style = c.button.style;
+        this.fab = button("fab " + mode, c.text.open || "Catatan", null, () => this.toggle(!this.open));
+        if (style !== "text" && mode !== "panel") this.fab.append(icon());
+        if (style !== "icon" || mode === "panel") this.fab.append(h("span", null, c.text.open));
         this.fab.setAttribute("aria-expanded", String(this.open));
-        root.append(this.fab);
-        this.box.classList.toggle("open", this.open);
-        this.box.inert = !this.open;
+        if (mode === "toggle") {
+          this.fab.style.alignSelf = c.button.align;
+          root.insertBefore(h("div", { class: "bar", style: "justify-content:" + c.button.align }, this.fab), holder);
+        } else root.append(this.fab);
+        holder.classList.toggle("open", this.open);
+        holder.inert = !this.open;
       }
 
       this.track.addEventListener("scroll", () => this.sync(), { passive: true });
@@ -193,8 +222,16 @@
       });
       if (f.drag && c.layout.arrange === "row") this.dragScroll(this.track);
       this.renderList();
+      this.fit();
       if (keep) this.focusNote(keep, true);
       this.autoplay();
+      if (this.watch) this.watch.disconnect();
+      var width = 0;
+      this.watch = new ResizeObserver((entries) => {
+        var w = Math.round(entries[0].contentRect.width);
+        if (w !== width) { width = w; this.fit(); this.sync(); }
+      });
+      this.watch.observe(this.track);
     }
 
     renderList() {
@@ -383,6 +420,19 @@
       this.sync();
     }
 
+    // Skala kartu: otomatis mengikuti lebar tempatnya, atau manual
+    fit() {
+      var l = this.cfg.layout, k = l.scale / 100;
+      if (l.sizeMode === "auto") {
+        var room = this.track.clientWidth - 12;
+        if (room <= 0) return;
+        var per = l.mode === "floating" || l.mode === "panel" ? 1.1 : room < 520 ? 1.15 : l.perView;
+        k = Math.min(1.1, Math.max(0.55, room / (per * l.width + (per - 1) * l.gap)));
+      }
+      this.k = Math.floor(k * 1000) / 1000;
+      this.style.setProperty("--k", this.k);
+    }
+
     // Pop-up: morph dari posisi note ke tengah layar, lalu kembali
     cardOf(id) { return [...this.track.querySelectorAll(".note")].find((x) => x.dataset.id === id); }
     spring() {
@@ -402,7 +452,7 @@
       var vw = document.documentElement.clientWidth, vh = window.innerHeight;
       var src = this.cardOf(this.pop.id);
       var w = src.offsetWidth, hh = src.offsetHeight;
-      var s = Math.min(1.45, (vw - 24) / w, (vh - 24) / hh);
+      var s = Math.min(1.45 / (this.k || 1), (vw - 24) / w, (vh - 24) / hh);
       Object.assign(card.style, {
         width: w + "px", height: hh + "px", left: (vw - w) / 2 + "px", top: (vh - hh) / 2 + "px",
         transform: "scale(" + s + ")"
@@ -522,7 +572,7 @@
     // Mode edit (hanya dipakai demo.html): klik objek = buka pengaturannya
     pick(e) {
       var t = e.target;
-      if (t.closest(".arrow,.dot")) return;
+      if (t.closest(".arrow,.dot,.fab.toggle")) return;
       var note = t.closest(".note"), line = t.closest("[data-line]");
       var map = [[".done", { path: "text.done" }], [".add", { path: "features.add" }], [".progress", { path: "features.progress" }],
         [".copy", { path: "features.copy" }], ["input[type=search]", { path: "text.search" }], [".tags", { path: "features.tags" }],
@@ -595,7 +645,7 @@
       var a = this.cfg.animation;
       if (!a.enabled || !a.autoplay || this.cfg.layout.arrange !== "row" || reduced()) return;
       this.timer = setInterval(() => {
-        if (document.hidden || this.pop || this.editing || this.matches(":hover") || this.shadowRoot.activeElement) return;
+        if (document.hidden || this.pop || this.editing || (this.cfg.layout.mode === "toggle" && !this.open) || this.matches(":hover") || this.shadowRoot.activeElement) return;
         var n = this.track.querySelectorAll(".note").length, i = this.index();
         this.go(i >= n - 1 ? 0 : i + 1);
       }, a.interval * 1000);

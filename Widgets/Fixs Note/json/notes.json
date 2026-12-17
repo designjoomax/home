@@ -3,10 +3,7 @@
   "notes": [
     {
       "id": "tugas-hari-ini",
-      "label": "Pengingat",
-      "time": "now",
       "title": "Tugas Hari Ini",
-      "color": "yellow",
       "body": [
         "- [x] Perbarui website portofolio.",
         "- [x] Balas masukan klien.",
@@ -16,14 +13,19 @@
       ],
       "tags": [
         "kerja"
-      ]
+      ],
+      "color": "yellow",
+      "ink": {},
+      "label": "Pengingat",
+      "time": "now",
+      "main": "",
+      "glow": "",
+      "pinned": false,
+      "updated": ""
     },
     {
       "id": "ide-konten",
-      "label": "Ide",
-      "time": "09:00",
       "title": "Ide Konten",
-      "color": "purple",
       "body": [
         "- [ ] Video di balik layar.",
         "- [ ] Tips desain minimalis.",
@@ -31,35 +33,53 @@
       ],
       "tags": [
         "ide"
-      ]
+      ],
+      "color": "purple",
+      "ink": {},
+      "label": "Ide",
+      "time": "09:00",
+      "main": "",
+      "glow": "",
+      "pinned": false,
+      "updated": ""
     },
     {
       "id": "pengumuman",
-      "label": "Info",
-      "time": "",
       "title": "Pengumuman",
-      "color": "blue",
       "body": [
         "Tulis pengumuman website di sini.",
         "- Jam layanan 09.00 - 17.00"
       ],
       "tags": [
         "info"
-      ]
+      ],
+      "color": "blue",
+      "ink": {},
+      "label": "Info",
+      "time": "",
+      "main": "",
+      "glow": "",
+      "pinned": false,
+      "updated": ""
     },
     {
       "id": "belanja",
-      "label": "Daftar",
-      "time": "",
       "title": "Belanja",
-      "color": "green",
       "body": [
         "- [ ] Kertas cetak.",
         "- [ ] Tinta printer."
       ],
       "tags": [
         "lain"
-      ]
+      ],
+      "color": "green",
+      "ink": {},
+      "label": "Daftar",
+      "time": "",
+      "main": "",
+      "glow": "",
+      "pinned": false,
+      "updated": ""
     }
   ]
 }

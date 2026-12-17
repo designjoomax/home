@@ -1,6 +1,6 @@
 # PRS — Fixs Note
 
-Versi 5.0.0 · 2026-12-17
+Versi 6.0.0 · 2026-12-17
 
 ## Spesifikasi
 - Section note untuk berbagai website; tiap website punya isi dan config sendiri. Gratis, vanilla JS, tanpa backend/API key.
@@ -36,6 +36,9 @@ Muat: config → schema → store → komponen. Demo mengambil isi awal dari pre
 - Warna: kode #hex + pipet, gradasi tersimpan (`theme.custom`, `note.color` = id), warna teks global (`theme.text.*`) dan per note (`note.ink`), kontras otomatis WCAG (`theme.autoContrast`, `theme.contrast`; logika di `js/fixs-note-color.js`).
 - Sudut: satu nilai atau per sisi (`layout.cornerLink`, `layout.radius`, `layout.corner.*`).
 
+- Mode `toggle` (default): tombol ikon "Note" membuka/menutup section dengan animasi (`button.style/align/startOpen`, `text.open`).
+- Ukuran: `layout.sizeMode` auto (skala dari lebar wadah, `layout.perView`) atau manual (`layout.scale`), plus `layout.maxWidth`. Semua dimensi kartu dikali variabel CSS `--k`.
+
 ## Keputusan teknis
 - Pop-up hanya menganimasikan transform/opacity, tanpa blur (skala seragam, tanpa hitung layout per frame).
 - Teks dirender sebagai DOM node; data luar disaring; tidak ada eksekusi saat import.
@@ -48,6 +51,8 @@ Muat: config → schema → store → komponen. Demo mengambil isi awal dari pre
 - 4.0.0 pop-up morph, progres, klik-untuk-edit, ikon digambar CSS (tidak bergantung font). Diuji di Chromium.
 
 - 5.0.0 animasi diringankan, warna & kontras, sudut per sisi. Urutan muat: config → schema → color → store → komponen.
+
+- 6.0.0 ukuran otomatis/manual, tombol buka/tutup. Terpasang di website user lewat jsDelivr (repo designjoomax/home, `Widgets/Fixs Note/`).
 
 ## Pending
 - Adapter spreadsheet, lalu tulis/edit dengan kontrol akses.
