@@ -51,9 +51,9 @@ window.CONFIG = {
   },
   "layout": {
     "mode": "toggle",
-    "sizeMode": "auto",
-    "perView": 4,
-    "scale": 70,
+    "sizeMode": "manual",
+    "perView": 5,
+    "scale": 50,
     "maxWidth": 0,
     "arrange": "row",
     "shape": "layered",
@@ -79,7 +79,7 @@ window.CONFIG = {
   "button": {
     "style": "both",
     "align": "center",
-    "startOpen": true
+    "startOpen": false
   },
   "animation": {
     "enabled": true,
@@ -94,10 +94,10 @@ window.CONFIG = {
     "expand": true,
     "popNav": true,
     "progress": true,
-    "frame": false,
-    "title": false,
-    "search": false,
-    "tags": false,
+    "frame": true,
+    "title": true,
+    "search": true,
+    "tags": true,
     "arrows": true,
     "dots": true,
     "drag": true,
