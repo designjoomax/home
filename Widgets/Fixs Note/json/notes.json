@@ -16,11 +16,14 @@
       ],
       "color": "yellow",
       "ink": {},
+      "from": "",
+      "until": "",
       "label": "Pengingat",
       "time": "now",
       "main": "",
       "glow": "",
       "pinned": false,
+      "strokes": [],
       "updated": ""
     },
     {
@@ -36,11 +39,14 @@
       ],
       "color": "purple",
       "ink": {},
+      "from": "",
+      "until": "",
       "label": "Ide",
       "time": "09:00",
       "main": "",
       "glow": "",
       "pinned": false,
+      "strokes": [],
       "updated": ""
     },
     {
@@ -55,11 +61,14 @@
       ],
       "color": "blue",
       "ink": {},
+      "from": "",
+      "until": "",
       "label": "Info",
       "time": "",
       "main": "",
       "glow": "",
       "pinned": false,
+      "strokes": [],
       "updated": ""
     },
     {
@@ -74,11 +83,37 @@
       ],
       "color": "green",
       "ink": {},
+      "from": "",
+      "until": "",
       "label": "Daftar",
       "time": "",
       "main": "",
       "glow": "",
       "pinned": false,
+      "strokes": [],
+      "updated": ""
+    },
+    {
+      "id": "note-mxso531o",
+      "title": "Fixs Arts",
+      "body": [
+        "- [ ] Creative Designer",
+        "- [ ] Web Design",
+        "- [ ] Experience 2027"
+      ],
+      "tags": [
+        "Fikri Saputra"
+      ],
+      "color": "gray",
+      "ink": {},
+      "from": "",
+      "until": "",
+      "label": "Developer",
+      "time": "now",
+      "main": "#030426",
+      "glow": "#0c0755",
+      "pinned": false,
+      "strokes": [],
       "updated": ""
     }
   ]

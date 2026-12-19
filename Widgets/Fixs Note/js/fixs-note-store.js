@@ -22,11 +22,17 @@
           tags: (Array.isArray(n.tags) ? n.tags : []).map(function (t) { return str(t, 30); }).filter(Boolean),
           color: /^(yellow|green|blue|pink|purple|gray|c[a-z0-9]{1,20})$/.test(n.color) ? n.color : "",
           ink: ["title", "sub", "body", "label", "time", "button"].reduce(function (o, k) { var v = hex(n.ink && n.ink[k]); if (v) o[k] = v; return o; }, {}),
+          from: /^\d{4}-\d{2}-\d{2}$/.test(n.from) ? n.from : "",
+          until: /^\d{4}-\d{2}-\d{2}$/.test(n.until) ? n.until : "",
           label: str(n.label, 40),
           time: str(n.time, 20),
           main: hex(n.main),
           glow: hex(n.glow),
           pinned: n.pinned === true,
+          strokes: (Array.isArray(n.strokes) ? n.strokes : []).slice(0, 200).map(function (k, j) {
+            var pts = (Array.isArray(k && k.p) ? k.p : []).slice(0, 500).map(function (v, i) { return Math.max(0, Math.min(i % 2 ? 1700 : 1000, Math.round(Number(v) || 0))); });
+            return { id: /^[\w-]{1,20}$/.test(k && k.id) ? k.id : "s" + j, c: hex(k && k.c) || "#e11d48", p: pts.slice(0, pts.length - (pts.length % 2)) };
+          }).filter(function (k) { return k.p.length >= 4; }),
           updated: str(n.updated, 30)
         };
       })
@@ -43,6 +49,71 @@
     }
   };
 
+  // CSV sederhana (kutip ganda, koma, baris baru di dalam sel)
+  function csv(text) {
+    var rows = [], row = [], cur = "", q = false, i, c;
+    text = text.replace(/^\uFEFF/, "");
+    for (i = 0; i < text.length; i++) {
+      c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+        else if (c === '"') q = false;
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(cur); cur = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cur); cur = ""; rows.push(row); row = [];
+      } else cur += c;
+    }
+    if (cur || row.length) { row.push(cur); rows.push(row); }
+    return rows;
+  }
+  var ALIAS = { judul: "title", isi: "body", tag: "tags", mulai: "from", sampai: "until", warna: "color", jam: "time", semat: "pinned" };
+  function fromRows(rows) {
+    var head = (rows[0] || []).map(function (x) { x = x.trim().toLowerCase(); return ALIAS[x] || x; });
+    var notes = rows.slice(1).map(function (r) {
+      var o = {};
+      head.forEach(function (k, i) { o[k] = (r[i] || "").trim(); });
+      return o;
+    }).filter(function (o) { return o.title || o.body; }).map(function (o, i) {
+      return {
+        id: (o.id || o.title || "note-" + (i + 1)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "note-" + (i + 1),
+        title: o.title, label: o.label, time: o.time, color: o.color, from: o.from, until: o.until,
+        tags: (o.tags || "").split(",").map(function (t) { return t.trim(); }).filter(Boolean),
+        pinned: /^(true|ya|yes|1|x)$/i.test(o.pinned || ""),
+        body: (o.body || "").split(/\r?\n|\s\|\s/)
+      };
+    });
+    return { notes: notes };
+  }
+  function sheetUrl(u) {
+    var m = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)\/(?:edit|view)/.exec(u);
+    return m && m[1] !== "e" ? "https://docs.google.com/spreadsheets/d/" + m[1] + "/gviz/tq?tqx=out:csv" : u;
+  }
+
+  // Data dari Google Sheets (CSV). Gagal/offline: pakai salinan terakhir yang berhasil.
+  adapters.sheet = {
+    load: function (host) {
+      var url = host.srcUrl();
+      if (!/^(https:\/\/|http:\/\/localhost)/.test(url)) throw new Error("Alamat spreadsheet belum diisi atau bukan https");
+      var key = "fixs-note:sheet:" + url;
+      return fetch(sheetUrl(url), { cache: "no-cache" }).then(function (r) {
+        if (!r.ok) throw new Error("Spreadsheet tidak bisa dibuka (" + r.status + "). Pastikan sudah dipublikasikan");
+        return r.text();
+      }).then(function (t) {
+        var data = fromRows(csv(t));
+        try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {}
+        return data;
+      }).catch(function (e) {
+        var old = null;
+        try { old = JSON.parse(localStorage.getItem(key)); } catch (x) {}
+        if (old) return old;
+        throw e;
+      });
+    }
+  };
+
   // Data ditulis langsung di HTML (jalan juga lewat file://)
   adapters.inline = {
     load: function (host) {
@@ -55,7 +126,7 @@
   // Data dari berkas JSON (butuh server/hosting)
   adapters.json = {
     load: function (host) {
-      var src = host.getAttribute("src");
+      var src = host.srcUrl ? host.srcUrl() : host.getAttribute("src");
       if (!src) throw new Error("Atribut src belum diisi");
       return fetch(src, { cache: "no-cache" }).then(function (r) {
         if (!r.ok) throw new Error("Gagal memuat " + src + " (" + r.status + ")");

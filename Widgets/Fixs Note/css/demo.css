@@ -81,3 +81,8 @@ iframe{display:block;height:100%;width:100%;max-width:100%;margin:0 auto;border:
 .palette-head{display:flex;gap:6px;align-items:center}
 .dotc{flex:none;width:28px;height:28px;border-radius:50%}
 .editor details{margin-top:12px}
+input[type=date]{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.queue{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.queue h4{margin:0 0 8px;font-size:13px}
+.queue .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+.queue .row span{flex:1;min-width:120px}

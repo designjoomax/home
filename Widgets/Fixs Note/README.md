@@ -24,7 +24,29 @@ Salin `css/fixs-note.css`, `json/notes.json`, dan `js/{config,schema,fixs-note-c
 <fixs-note src="json/notes.json"></fixs-note>
 ```
 
+## Sinkron lewat Google Sheets
+1. Buat Sheet dengan kolom `id, title, label, time, color, tags, pinned, from, until, body` (contoh: `json/contoh-sheet.csv`). Isi `body` dipisah ` | `. Tanggal `from`/`until` format `2026-12-31`.
+2. File > Bagikan > Publikasikan ke web > pilih sheet > format CSV, salin link.
+3. Di `demo.html` > Tampilan > Sinkron isi: pilih Google Sheets, tempel link. Simpan, upload `config.js`.
+Google menyegarkan data publik tiap beberapa menit.
+
+## Fitur pengunjung (publik, tanpa login)
+Tersimpan di perangkat pengunjung sampai Firebase disambungkan. Diatur di Tampilan > Pengunjung.
+- Di kartu depan hanya tombol **+**. Klik note untuk membuka pop-up bergaya Keep.
+- Di pop-up: pin pribadi, edit/coret/hapus **baris buatannya sendiri**, dan bar bawah (gambar bebas, warna note buatan sendiri, salin, urungkan/ulangi, menu titik tiga, Tutup).
+- Kartu **Note baru** di ujung deretan: pengunjung membuat note yang langsung tayang.
+- Menu titik tiga > **Ajukan hapus note** (note tidak langsung hilang). Pemilik menyetujui di `demo.html` > Isi > Ajuan hapus.
+- Draft aturan Firestore: `json/firestore.rules` (belum diuji).
+
+## Coretan pemilik (tersimpan di notes.json)
+Di `demo.html` > Isi, pilih note, klik **Coret note ini**. Gambar di pop-up lalu **Simpan**: coretan ikut `notes.json` dan terlihat oleh semua pengunjung. Ikon penghapus di bar menghapus coretan yang tersentuh. Tombol ajaib (bintang) di baris warna pena merapikan garis lurus, lingkaran, dan lengkung. Coretan yang digambar lewat mode **Coba** adalah coretan pengunjung dan hanya tersimpan di browser itu.
+
+## Fitur lain
+- Angka tugas belum selesai di tombol Note.
+- Link `halaman.html#note=id-note` membuka note itu langsung.
+- Jadwal tayang per note (`from`/`until`).
+
 ## Penting
-- Centang, **Selesai**, dan tugas dari tombol **+** milik pengunjung hanya tersimpan di browsernya sendiri. Tombol bisa dimatikan di Tampilan > Fitur.
+- Centang dan **Selesai** hanya tersimpan di browser pengunjung. Baris tambahan, coretan, dan note baru saat ini juga hanya di perangkatnya. Tombol bisa dimatikan di Tampilan > Fitur.
 - Isi JSON bisa dibaca publik. Jangan simpan rahasia.
 - Lewat `file://`, halaman menampilkan contoh cadangan sampai folder dihubungkan.

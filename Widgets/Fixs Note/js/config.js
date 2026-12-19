@@ -77,11 +77,16 @@ window.CONFIG = {
     ]
   },
   "button": {
+    "gap": 16,
     "style": "both",
-    "align": "center",
+    "align": "flex-start",
     "startOpen": false,
     "color": "#de0d0d",
-    "textColor": "#ff0000"
+    "textColor": "#ff3d3d"
+  },
+  "sync": {
+    "mode": "json",
+    "url": ""
   },
   "animation": {
     "enabled": true,
@@ -96,10 +101,13 @@ window.CONFIG = {
     "expand": true,
     "popNav": true,
     "progress": true,
+    "badge": true,
+    "deepLink": true,
+    "schedule": true,
     "frame": true,
     "title": true,
     "search": true,
-    "tags": false,
+    "tags": true,
     "arrows": true,
     "dots": true,
     "drag": true,
@@ -108,8 +116,28 @@ window.CONFIG = {
     "done": true,
     "add": true,
     "checklist": true,
-    "copy": false,
-    "noteTags": false
+    "noteTags": true
+  },
+  "bar": {
+    "copy": true,
+    "pin": true,
+    "palette": true,
+    "more": true,
+    "edited": true
+  },
+  "crowd": {
+    "mode": "local",
+    "edit": true,
+    "strike": true,
+    "doodle": true,
+    "assist": true,
+    "newNote": true,
+    "requestDelete": true,
+    "maxLen": 200,
+    "maxLines": 30,
+    "room": "",
+    "projectId": "",
+    "apiKey": ""
   },
   "text": {
     "done": "Selesai",
@@ -118,8 +146,16 @@ window.CONFIG = {
     "open": "Note"
   },
   "notes": {
-    "order": [],
-    "hidden": [],
+    "order": [
+      "note-mxso531o",
+      "tugas-hari-ini",
+      "ide-konten",
+      "pengumuman",
+      "belanja"
+    ],
+    "hidden": [
+      "belanja"
+    ],
     "styles": {}
   }
 };

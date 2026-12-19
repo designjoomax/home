@@ -20,7 +20,7 @@
   function post(msg) { if ($("live").checked && frame.contentWindow) frame.contentWindow.postMessage(msg, target); }
   function push() {
     post({ type: "fixs:config", config: cfg, edit: editing });
-    if (data) post({ type: "fixs:notes", data: data });
+    if (data && cfg.sync.mode !== "sheet") post({ type: "fixs:notes", data: data });
     if (sel) post({ type: "fixs:focus", id: sel });
   }
   function status(text) {
@@ -29,13 +29,16 @@
     $("undo").disabled = pos <= 0;
     $("redo").disabled = pos >= history.length - 1;
   }
-  function commit() {
-    cfg = S.clean(cfg);
+  function record() {
     var now = snap();
     if (now !== history[pos]) {
       history = history.slice(0, pos + 1).concat(now).slice(-100);
       pos = history.length - 1;
     }
+  }
+  function commit() {
+    cfg = S.clean(cfg);
+    record();
     push(); status();
   }
   function change(fn) { fn(); commit(); build(); }
@@ -97,7 +100,7 @@
       input.value = val;
     } else {
       input = h("input", { type: it.type === "toggle" ? "checkbox" : it.type });
-      if (it.type === "text") input.maxLength = 40;
+      if (it.type === "text") input.maxLength = it.max || 40;
       if (it.type === "range") {
         ["min", "max", "step"].forEach(function (k) { input.setAttribute(k, it[k]); });
         out = h("output", null, val + it.unit);
@@ -213,7 +216,9 @@
         var el = panel.querySelector('li[data-id="' + CSS.escape(note.id) + '"] .name'); if (el) el.textContent = v || "Tanpa judul";
       }, null, "title"),
       field("Label atas", note.label, function (v) { note.label = v; }, { maxlength: "40" }, "label"),
-      field("Jam (ketik now = jam berjalan)", note.time, function (v) { note.time = v; }, { maxlength: "20" }, "time"));
+      field("Jam (ketik now = jam berjalan)", note.time, function (v) { note.time = v; }, { maxlength: "20" }, "time"),
+      field("Tayang mulai (kosong = langsung)", note.from || "", function (v) { note.from = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ""; }, { type: "date" }, "from"),
+      field("Tayang sampai (kosong = tanpa batas)", note.until || "", function (v) { note.until = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ""; }, { type: "date" }, "until"));
 
     var style = Object.prototype.hasOwnProperty.call(cfg.notes.styles, note.id) ? cfg.notes.styles[note.id] : {};
     var swatches = h("div", { class: "swatches", "data-key": "color" });
@@ -295,7 +300,33 @@
     return box;
   }
 
+  // ---- antrean ajuan hapus dari pengunjung (admin = pemilik yang membuka panel ini) ----
+  var queue = { requests: [], warn: "" }, queueEl = null;
+  function fillQueue() {
+    if (!queueEl) return;
+    var box = queueEl;
+    box.replaceChildren(h("h4", null, "Ajuan hapus dari pengunjung"));
+    if (queue.warn) box.append(h("p", { class: "hint" }, queue.warn));
+    if (!queue.requests.length) box.append(h("p", { class: "hint" }, "Belum ada ajuan."));
+    queue.requests.forEach(function (r) {
+      box.append(h("div", { class: "row" }, h("span", null, r.title + " (" + r.count + " ajuan)"),
+        btn("Setujui", "Setujui hapus " + r.title, function () { post({ type: "fixs:crowdAdmin", op: "approve", id: r.id }); }),
+        btn("Tolak", "Tolak ajuan " + r.title, function () { post({ type: "fixs:crowdAdmin", op: "reject", id: r.id }); })));
+    });
+    box.append(btn("Kosongkan semua data pengunjung", "Hapus semua data pengunjung", function () {
+      if (window.confirm("Hapus semua baris, coretan, note baru, dan ajuan dari pengunjung?")) post({ type: "fixs:crowdAdmin", op: "wipe", id: "all" });
+    }, "mini"));
+  }
+  function queueBox() {
+    queueEl = h("section", { class: "queue" });
+    fillQueue();
+    post({ type: "fixs:crowd?" });
+    return queueEl;
+  }
+  setInterval(function () { if (tab === "content" && queueEl) post({ type: "fixs:crowd?" }); }, 4000);
+
   function contentTab() {
+    if (cfg.sync.mode === "sheet") return [h("p", { class: "hint" }, "Sumber isi: Google Sheets. Edit isi note langsung di spreadsheet. Panel ini hanya mengatur tampilan."), queueBox()];
     if (!data) return [h("p", { class: "hint" }, "Menunggu isi dari preview...")];
     var top = field("Judul section (tampil bila diaktifkan di Tampilan)", data.title, function (v) { data.title = v; }, { maxlength: "80" }, "section");
     var rank = function (id) { var i = cfg.notes.order.indexOf(id); return i < 0 ? 1e6 : i; };
@@ -325,6 +356,8 @@
         add(Store.normalize({ notes: [{ id: uid(), title: "Note baru", label: "Pengingat", time: "now", color: "yellow", body: ["- [ ] Tugas pertama"] }] }).notes[0]);
       }));
     var current = byId.get(sel);
+    if (current) actions.append(btn("Coret note ini", "Coret note ini di preview", function () { post({ type: "fixs:draw", id: current.id }); }));
+    if (current && current.strokes && current.strokes.length) actions.append(btn("Hapus coretan", "Hapus semua coretan note ini", function () { change(function () { current.strokes = []; }); }));
     if (current) actions.append(
       btn("Duplikat", "Duplikat note", function () {
         var c = copyOf(current); c.id = uid(); c.title += " (salinan)";
@@ -339,6 +372,7 @@
       }));
     var out = [top, list, actions];
     if (current) out.push(noteEditor(current));
+    out.push(queueBox());
     return out;
   }
 
@@ -446,7 +480,8 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
   function markSaved(msg) { saved = snap(); status(msg); }
-  function notesText() { return JSON.stringify(data, null, 2) + "\n"; }
+  // daftar angka (titik coretan) ditulis satu baris supaya berkas tidak membengkak
+  function notesText() { return JSON.stringify(data, null, 2).replace(/\[\s*(-?\d+(?:,\s*-?\d+)*)\s*\]/g, function (m, a) { return "[" + a.replace(/\s+/g, "") + "]"; }) + "\n"; }
   function parse(text) {
     var at = text.indexOf("window.CONFIG");
     var from = text.indexOf("{", at < 0 ? 0 : at);
@@ -523,6 +558,15 @@
     if (!data && m.data && Array.isArray(m.data.notes)) { data = m.data; start(); build(); status(); }
     if (m.type === "fixs:ready") push();
     if (m.type === "fixs:pick" && m.pick) jump(m.pick);
+    // coretan yang digambar di preview (mode Edit) disimpan ke note-nya; preview tidak dimuat ulang
+    if (m.type === "fixs:strokes" && data) {
+      var hit = data.notes.filter(function (x) { return x.id === m.id; })[0];
+      if (hit) {
+        hit.strokes = Store.normalize({ notes: [{ id: m.id, title: "x", strokes: m.strokes }] }).notes[0].strokes;
+        record(); status();
+      }
+    }
+    if (m.type === "fixs:crowd" && m.info) { queue = m.info; fillQueue(); }
   });
 
   $("save").addEventListener("click", save);

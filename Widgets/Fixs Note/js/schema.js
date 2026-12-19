@@ -9,7 +9,7 @@
 
   var SHAPES = [["layered", "Lapis"], ["glow", "Gradasi penuh"], ["minimal", "Minimal"]];
   var COLORS = [["yellow", "Sunset"], ["green", "Mint"], ["blue", "Langit"], ["pink", "Rose"], ["purple", "Lavender"], ["gray", "Grafit"]];
-  var X = function (path, label, def) { return { path: path, label: label, def: def, type: "text" }; };
+  var X = function (path, label, def, max) { return { path: path, label: label, def: def, type: "text", max: max }; };
   var PAL = { yellow: ["#fca934", "#fde23c"], green: ["#4fd1a5", "#c6f36b"], blue: ["#5aa9ff", "#7ef0ea"], pink: ["#ff7fa5", "#ffc46b"], purple: ["#a78bfa", "#f5a8e8"], gray: ["#a8a29e", "#e7e5e4"] };
 
   var K = function (path, label) { return { path: path, label: label, def: "", type: "ink" }; };
@@ -48,11 +48,16 @@
       R("layout.gap", "Jarak", 20, 8, 48, 2, "px")
     ] },
     { title: "Tombol Note", items: [
+      R("button.gap", "Jarak ke bingkai", 16, 0, 48, 2, "px"),
       S("button.style", "Isi tombol", "both", [["both", "Ikon + teks"], ["icon", "Ikon saja"], ["text", "Teks saja"]]),
       S("button.align", "Posisi tombol", "center", [["flex-start", "Kiri"], ["center", "Tengah"], ["flex-end", "Kanan"]]),
       T("button.startOpen", "Terbuka dari awal", false),
       { path: "button.color", label: "Warna tombol", def: "", type: "ink" },
       { path: "button.textColor", label: "Warna teks & ikon", def: "", type: "ink" }
+    ] },
+    { title: "Sinkron isi", items: [
+      S("sync.mode", "Sumber isi", "json", [["json", "Berkas notes.json"], ["sheet", "Google Sheets (CSV)"]]),
+      X("sync.url", "Alamat CSV / link Sheets", "", 400)
     ] },
     { title: "Sudut", items: [
       T("layout.cornerLink", "Samakan 4 sudut", true),
@@ -75,6 +80,9 @@
       T("features.expand", "Klik note untuk perbesar", true),
       T("features.popNav", "Pindah note di pop-up", true),
       T("features.progress", "Progres checklist", true),
+      T("features.badge", "Angka tugas di tombol Note", true),
+      T("features.deepLink", "Link langsung ke note (#note=id)", true),
+      T("features.schedule", "Jadwal tayang (mulai/sampai)", true),
       T("features.frame", "Bingkai section", false),
       T("features.title", "Judul section", false),
       T("features.search", "Pencarian", false),
@@ -87,8 +95,28 @@
       T("features.done", "Tombol Selesai", true),
       T("features.add", "Tombol tambah tugas", true),
       T("features.checklist", "Checklist bisa dicentang", true),
-      T("features.copy", "Tombol salin", false),
       T("features.noteTags", "Tag di kartu", false)
+    ] },
+    { title: "Bar pop-up (gaya Keep)", items: [
+      T("bar.copy", "Ikon salin", true),
+      T("bar.pin", "Ikon pin (pribadi)", true),
+      T("bar.palette", "Ikon warna (note buatan sendiri)", true),
+      T("bar.more", "Menu titik tiga", true),
+      T("bar.edited", "Waktu \"Diedit\"", true)
+    ] },
+    { title: "Pengunjung", items: [
+      S("crowd.mode", "Penyimpanan", "local", [["local", "Di perangkat ini"], ["firebase", "Firebase (bersama, belum tersambung)"]]),
+      T("crowd.edit", "Edit, coret, hapus baris sendiri", true),
+      T("crowd.strike", "Coret teks (baris sendiri)", true),
+      T("crowd.doodle", "Gambar bebas di pop-up", true),
+      T("crowd.assist", "Tombol rapikan coretan (lurus, halus, lingkaran)", true),
+      T("crowd.newNote", "Pengunjung bisa buat note baru", true),
+      T("crowd.requestDelete", "Ajukan hapus note ke admin", true),
+      R("crowd.maxLen", "Maks. huruf per baris", 200, 40, 500, 10, ""),
+      R("crowd.maxLines", "Maks. baris pengunjung per note", 30, 5, 100, 5, ""),
+      X("crowd.room", "Nama ruang data (kosong = otomatis)", "", 60),
+      X("crowd.projectId", "Firebase projectId", "", 80),
+      X("crowd.apiKey", "Firebase apiKey", "", 100)
     ] },
     { title: "Teks tombol", items: [
       X("text.done", "Selesai", "Selesai"),
@@ -114,7 +142,11 @@
     var out = {};
     ITEMS.forEach(function (it) {
       var v = get(raw, it.path), ok = false;
-      if (it.type === "text") { ok = typeof v === "string"; if (ok) v = v.slice(0, 40); }
+      if (it.type === "text") {
+        ok = typeof v === "string";
+        if (ok) v = v.slice(0, it.max || 40);
+        if (ok && it.path === "sync.url" && !/^(https:\/\/\S*|http:\/\/localhost\S*)?$/.test(v)) v = "";
+      }
       if (it.type === "toggle") ok = typeof v === "boolean";
       if (it.type === "color") ok = typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
       if (it.type === "ink") ok = v === "" || (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v));
