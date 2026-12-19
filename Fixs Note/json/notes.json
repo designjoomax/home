@@ -1,0 +1,120 @@
+{
+  "title": "Catatan",
+  "notes": [
+    {
+      "id": "tugas-hari-ini",
+      "title": "Tugas Hari Ini",
+      "body": [
+        "- [x] Perbarui website portofolio.",
+        "- [x] Balas masukan klien.",
+        "- [x] Jadwalkan posting.",
+        "- [ ] Ekspor aset untuk developer.",
+        "- [ ] Promosikan posting terbaik."
+      ],
+      "tags": [
+        "kerja"
+      ],
+      "color": "yellow",
+      "ink": {},
+      "from": "",
+      "until": "",
+      "label": "Pengingat",
+      "time": "now",
+      "main": "",
+      "glow": "",
+      "pinned": false,
+      "strokes": [],
+      "updated": ""
+    },
+    {
+      "id": "ide-konten",
+      "title": "Ide Konten",
+      "body": [
+        "- [ ] Video di balik layar.",
+        "- [ ] Tips desain minimalis.",
+        "- [ ] Studi kasus proyek."
+      ],
+      "tags": [
+        "ide"
+      ],
+      "color": "purple",
+      "ink": {},
+      "from": "",
+      "until": "",
+      "label": "Ide",
+      "time": "09:00",
+      "main": "",
+      "glow": "",
+      "pinned": false,
+      "strokes": [],
+      "updated": ""
+    },
+    {
+      "id": "pengumuman",
+      "title": "Pengumuman",
+      "body": [
+        "Tulis pengumuman website di sini.",
+        "- Jam layanan 09.00 - 17.00"
+      ],
+      "tags": [
+        "info"
+      ],
+      "color": "blue",
+      "ink": {},
+      "from": "",
+      "until": "",
+      "label": "Info",
+      "time": "",
+      "main": "",
+      "glow": "",
+      "pinned": false,
+      "strokes": [],
+      "updated": ""
+    },
+    {
+      "id": "belanja",
+      "title": "Belanja",
+      "body": [
+        "- [ ] Kertas cetak.",
+        "- [ ] Tinta printer."
+      ],
+      "tags": [
+        "lain"
+      ],
+      "color": "green",
+      "ink": {},
+      "from": "",
+      "until": "",
+      "label": "Daftar",
+      "time": "",
+      "main": "",
+      "glow": "",
+      "pinned": false,
+      "strokes": [],
+      "updated": ""
+    },
+    {
+      "id": "note-mxso531o",
+      "title": "Fixs Arts",
+      "body": [
+        "- [ ] Creative Designer",
+        "- [ ] Web Design",
+        "- [ ] Experience 2027"
+      ],
+      "tags": [
+        "Fikri Saputra"
+      ],
+      "color": "gray",
+      "ink": {},
+      "from": "",
+      "until": "",
+      "label": "Developer",
+      "time": "now",
+      "main": "#030426",
+      "glow": "#0c0755",
+      "pinned": false,
+      "strokes": [],
+      "updated": ""
+    }
+  ]
+}

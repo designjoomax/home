@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Fixs Note</title>
+  <link rel="icon" href="assets/icons/note.svg">
+  <link rel="stylesheet" href="css/page.css">
+  <script src="js/config.js" defer></script>
+  <script src="js/schema.js" defer></script>
+  <script src="js/fixs-note-color.js" defer></script>
+  <script src="js/fixs-note-store.js" defer></script>
+  <script src="js/fixs-note.js" defer></script>
+  <script src="js/preview.js" defer></script>
+</head>
+<body>
+  <main>
+    <fixs-note id="note" src="json/notes.json">
+      <!-- Contoh cadangan, hanya dipakai saat dibuka lewat file:// -->
+      <script type="application/json">
+{
+  "title": "Catatan",
+  "notes": [
+    {
+      "id": "tugas-hari-ini",
+      "label": "Pengingat",
+      "time": "now",
+      "title": "Tugas Hari Ini",
+      "color": "yellow",
+      "body": [
+        "- [x] Perbarui website portofolio.",
+        "- [x] Balas masukan klien.",
+        "- [x] Jadwalkan posting.",
+        "- [ ] Ekspor aset untuk developer.",
+        "- [ ] Promosikan posting terbaik."
+      ],
+      "tags": [
+        "kerja"
+      ]
+    },
+    {
+      "id": "ide-konten",
+      "label": "Ide",
+      "time": "09:00",
+      "title": "Ide Konten",
+      "color": "purple",
+      "body": [
+        "- [ ] Video di balik layar.",
+        "- [ ] Tips desain minimalis.",
+        "- [ ] Studi kasus proyek."
+      ],
+      "tags": [
+        "ide"
+      ]
+    },
+    {
+      "id": "pengumuman",
+      "label": "Info",
+      "time": "",
+      "title": "Pengumuman",
+      "color": "blue",
+      "body": [
+        "Tulis pengumuman website di sini.",
+        "- Jam layanan 09.00 - 17.00"
+      ],
+      "tags": [
+        "info"
+      ]
+    },
+    {
+      "id": "belanja",
+      "label": "Daftar",
+      "time": "",
+      "title": "Belanja",
+      "color": "green",
+      "body": [
+        "- [ ] Kertas cetak.",
+        "- [ ] Tinta printer."
+      ],
+      "tags": [
+        "lain"
+      ]
+    }
+  ]
+}
+      </script>
+    </fixs-note>
+  </main>
+</body>
+</html>

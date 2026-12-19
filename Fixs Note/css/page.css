@@ -1,0 +1,5 @@
+/* Halaman index.html */
+body{margin:0;padding:24px 16px 120px;font:15px/1.55 system-ui,sans-serif;background:#eeeeee;color:#1c1e21}
+main{max-width:960px;margin:0 auto}
+html[data-theme=dark] body{background:#0e0f12;color:#eceef1}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) body{background:#0e0f12;color:#eceef1}}
