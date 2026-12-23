@@ -29,6 +29,7 @@
       all: 'Semua', allDivisions: 'Semua divisi', viewWeek: 'Minggu', viewDay: 'Hari', viewTimeline: 'Timeline',
       openWeek: 'Lihat jadwal lengkap', pin: 'Sematkan', unpin: 'Lepas sematan', live: 'Sedang bertugas',
       calendar: 'Pilih tanggal', closeCal: 'Tutup', filter: 'Filter', resetFilter: 'Reset filter',
+      idLabel: 'ID', copyId: 'Salin ID', copied: 'Tersalin', viewCalendar: 'Lihat Kalender',
       prevWeek: 'Minggu sebelumnya',
       nextWeek: 'Minggu berikutnya',
       emptyDay: '',                          // teks untuk hari tanpa jadwal (kosong = tidak tampil apa-apa)
@@ -118,6 +119,32 @@
     filters: { enabled: true, collapsed: true },   // chip filter shift di View All. collapsed: true = filter & ringkasan disembunyikan di balik tombol Filter (klik untuk buka)
     live: { enabled: true },                 // titik hijau "Sedang bertugas" (butuh jam pada shift, mis. time: '07:00-15:00')
     roleFilter: { enabled: true, mode: 'division', stripWords: ['Leader', 'Staff'] },   // chip filter divisi. mode 'division' = buang kata level di depan jabatan ("Staff Admin" jadi "Admin"); 'role' = jabatan lengkap
+    idStyle: { enabled: true, color: '#2f8fe6', labelColor: '#6b6b76', copy: true },   // baris "ID : JTI-LDR-002" + tombol salin di tampilan 1 orang
+    sizes: { name: 22, id: 16, role: 14, nameCompact: 18, idCompact: 16, roleCompact: 14 },   // ukuran huruf (px) pada tampilan 1 orang. ...Compact = di HP / kartu sempit. Ikon salin ikut mengecil/membesar mengikuti ukuran ID
+    infoOrder: ['name', 'id', 'role'],       // urutan baris di bawah jadwal: name (nama + badge), id (ID + tombol salin), role (jabatan). Bisa digeser lewat demo.html
+    ids: {                                   // ID karyawan: nama (persis seperti di sheet) -> ID. Dikosongkan = ID disembunyikan. Edit lewat demo.html tab Nama
+      'Septian Hari Nugroho': 'JTI-MNG-001',
+      'Arnita': 'JTI-LDR-002',
+      'Fikri Saputra': 'JTI-CRD-003',
+      'Muhammad Fahriza': 'JTI-WRH-004',
+      'Nur Alifa Ranita Andriani': 'JTI-ADM-005',
+      'Maulida Ayu Pratiwi': 'JTI-CCR-006',
+      'Noor Amelia Febrianti': 'JTI-CCR-007',
+      'Muhammad Aqli': 'JTI-WRH-008',
+      'Mila Kurniati': 'JTI-MRP-009',
+      'Kevyn Hidayat': 'JTI-CRD-010',
+      'Ayu Lestari': 'OTI-20200317-005',
+      'Irawati': 'OTI-20161226-001',
+      'Ahmad Jamilurrahman': 'OTI-20190724-003',
+      'Rusliana Dewi': 'OTI-20191028-004',
+      'Wahidah': 'OTI-20220816-009',
+      'Muhammad Helmi Risnawan': 'OTI-20220921-010',
+      'Zihan Muzdalifah Akhyari': 'OTI-20250515-021',
+      'Muhammad Nabil': 'JTI-WRH-011',
+      'Zhakiah Azahra': 'OTI-20260517-022',
+      'Sriyati Hilmina': 'OTI-20261126-023',
+      'Farrah Ibtisamah': 'OTI-20261207-024'
+    },
     pin: { enabled: true },                  // tombol bintang: sematkan karyawan di atas daftar (disimpan di browser)
     animation: { enabled: true, speed: 1, stagger: 28 },   // animasi halus. speed: 1 = normal, 2 = 2x lebih cepat. stagger = jeda antar baris (ms)
     skeleton: true,                          // bayangan abu-abu saat jadwal dimuat
@@ -436,15 +463,23 @@
     const box = mount(sh, C), $ = s => sh.querySelector(s);
 
     const calBtn = () => (C.calendar || {}).enabled === false ? '' : '<button class="cb" type="button" data-cal aria-haspopup="dialog" aria-label="' + esc(X.calendar) + '" title="' + esc(X.calendar) + '"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/></svg></button>';
+    const ORDER = (() => { const A = ['name', 'id', 'role'], o = (Array.isArray(C.infoOrder) ? C.infoOrder : []).filter((x, i, a) => A.includes(x) && a.indexOf(x) === i); return o.concat(A.filter(x => !o.includes(x))); })();
+    const GRIP = '<i class="grip" data-grip title="Geser untuk mengubah urutan" aria-hidden="true"></i>';
+    const BLK = {
+      name: '<div class="nm' + (C.badge && C.badge.trigger === 'hover' ? ' hover' : '') + '" data-blk="name">' + GRIP + '<b id="name"></b><span class="bds" id="bds"></span></div>',
+      id: '<div class="pid" id="pid" data-blk="id" hidden></div>',
+      role: '<div class="rb" data-blk="role">' + GRIP + '<span id="role" data-edit="rolePosition"></span></div>'
+    };
+    const whoInner = ORDER.map(k => BLK[k]).join('');
+    const calRow = () => (C.calendar || {}).enabled === false ? '' : '<div class="calrow"><button type="button" class="cl-link" data-cal data-edit="texts.viewCalendar">' + esc(X.viewCalendar) + '<i></i></button>' + calBtn() + '</div>';
     box.innerHTML = '<div class="card" id="card"><div class="top"><div class="ttl"><div class="lb" data-edit="texts.label">' + esc(X.label) + '</div><h2 id="title" data-edit="texts.title"></h2></div><div class="tr">' +
       (C.showViewAll ? '<button class="va" id="vall" type="button" data-viewall hidden></button>' : '') +
       (C.showSearch ? '<div class="search" data-edit="texts.searchPlaceholder"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
         '<input id="q" type="text" placeholder="' + esc(X.searchPlaceholder) + '" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>' : '') + '</div></div>' +
       '<div id="single"><hr><div class="scroll"><div id="grid" class="grid' + (C.uppercase ? ' up' : '') + '"></div></div>' +
-      '<div class="foot"><div class="who ' + (C.rolePosition === 'beside' ? 'beside' : 'below') + '"><div class="nm' + (C.badge && C.badge.trigger === 'hover' ? ' hover' : '') + '"><b id="name"></b>' +
-      '<span class="bds" id="bds"></span></div><span id="role" data-edit="rolePosition"></span></div><div class="nav"><button class="tb" id="today" data-today data-edit="texts.todayButton" hidden>' + esc(X.todayButton) + '</button>' +
+      '<div class="foot"><div class="who ' + (C.rolePosition === 'beside' ? 'beside' : 'below') + '">' + whoInner + '</div><div class="navw"><div class="nav"><button class="tb" id="today" data-today data-edit="texts.todayButton" hidden>' + esc(X.todayButton) + '</button>' +
       '<button id="prev" data-w="-1" aria-label="' + esc(X.prevWeek) + '">&#8249;</button><span class="range" id="range"></span>' +
-      '<button id="next" data-w="1" aria-label="' + esc(X.nextWeek) + '">&#8250;</button>' + calBtn() + '</div></div></div>' +
+      '<button id="next" data-w="1" aria-label="' + esc(X.nextWeek) + '">&#8250;</button></div>' + calRow() + '</div></div></div>' +
       '<div class="lv' + (C.uppercase ? ' up' : '') + '" id="lv" hidden><div class="lt" id="lt"></div><div class="ls" id="ls"></div></div><div class="jks" id="jks" hidden></div></div>';
 
     let tipT; let data = null, w0 = null, nW = 1, wi = 0, pi = 0, dead = false, lastKey = new Date().toDateString(), loaded = false, expanded = !!(C.list && C.list.startExpanded), lq = '';
@@ -455,6 +490,8 @@
     const spd = () => { const v = +(C.animation || {}).speed; return v > 0 ? v : 1; };
     if ((C.animation || {}).stagger != null) box.style.setProperty('--jk-stg', (+C.animation.stagger || 0) + 'ms');
     box.style.setProperty('--jk-spd', spd());
+    { const SZ = C.sizes || {}, px = (v, d) => { v = parseFloat(v); return (v >= 8 && v <= 96 ? v : d) + 'px'; };
+      [['name', 22, 18], ['id', 16, 16], ['role', 14, 14]].forEach(([k, d, dm]) => { box.style.setProperty('--fs-' + k, px(SZ[k], d)); box.style.setProperty('--fs-' + k + '-m', px(SZ[k + 'Compact'], dm)); }); }
 
     function resolve(code) {
       const v = sym(code); if (!v) return null;
@@ -541,6 +578,48 @@
       return '<button data-w="-1" aria-label="' + esc(X.prevWeek) + '"' + (wi <= 0 ? ' disabled' : '') + '>&#8249;</button><span class="range">' + esc(fmt(start, '{DD} {MMM}', X) + ' - ' + fmt(addDays(start, 6), '{DD} {MMM} {YYYY}', X)) +
         '</span><button data-w="1" aria-label="' + esc(X.nextWeek) + '"' + (wi >= nW - 1 ? ' disabled' : '') + '>&#8250;</button>' + calBtn() + (C.showTodayButton && wi !== todayWeek() ? '<button class="tb" data-today>' + esc(X.todayButton) + '</button>' : '');
     }
+
+    // ---- ID karyawan + tombol salin ----
+    const idMap = new Map(Object.entries(C.ids || {}).map(([n, v]) => [nk(n), String(v == null ? '' : v).trim()]));
+    const idOf = P => idMap.get(nk(P.name)) || '';
+    let lastPid = '';
+    const copyIcons = '<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    function renderId(P) {
+      const el = $('#pid'); if (!el) return; const IS = C.idStyle || {}, id = IS.enabled === false ? '' : idOf(P);
+      el.hidden = !id; if (!id) { lastPid = ''; return; }
+      const sig = nk(P.name) + '|' + id; if (sig === lastPid && el.firstChild) return;
+      const changed = lastPid !== ''; lastPid = sig;
+      el.style.setProperty('--idc', IS.color || '#2f8fe6'); el.style.setProperty('--idl', IS.labelColor || '#6b6b76');
+      el.innerHTML = GRIP + '<span class="idl" data-edit="texts.idLabel">' + esc(X.idLabel) + ' :</span><span class="idv" data-edit="id:' + esc(P.name) + '">' + esc(id) + '</span>' +
+        (IS.copy === false ? '' : '<button type="button" class="idc" data-copyid="' + esc(id) + '" aria-label="' + esc(X.copyId) + '" title="' + esc(X.copyId) + '">' + copyIcons + '<span class="idt" role="status">' + esc(X.copied) + '</span></button>');
+      if (changed && animOn()) { el.classList.remove('idin'); void el.offsetWidth; el.classList.add('idin'); }
+    }
+    const copyText = t => {                               // API clipboard dulu; kalau ditolak / tidak ada, pakai cara lama (execCommand)
+      const legacy = () => new Promise((res, rej) => { try { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-999px;top:0;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); ok ? res() : rej(new Error('copy')); } catch (e) { rej(e); } });
+      try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(legacy); } catch (e) {}
+      return legacy();
+    };
+    // ---- mode edit: geser baris nama / ID / jabatan untuk mengubah urutan ----
+    const docOn = []; let od = null;
+    const blkOrder = who => [...who.children].filter(x => x.dataset && x.dataset.blk).map(x => x.dataset.blk);
+    const dOn = (t, f) => { document.addEventListener(t, f); docOn.push([t, f]); };
+    box.addEventListener('pointerdown', e => {
+      const g = e.target.closest && e.target.closest('[data-grip]'); if (!g || !box.classList.contains('edit')) return;
+      const blk = g.closest('[data-blk]'); if (!blk) return; e.preventDefault(); e.stopPropagation();
+      od = { blk, who: blk.parentElement, pid: e.pointerId, start: blkOrder(blk.parentElement).join() }; blk.classList.add('dragging');
+    });
+    dOn('pointermove', e => {
+      if (!od || e.pointerId !== od.pid) return;
+      const sibs = [...od.who.children].filter(x => x.dataset && x.dataset.blk && x !== od.blk && !x.hidden);
+      const before = sibs.find(x => { const r = x.getBoundingClientRect(); return e.clientY < r.top + r.height / 2 || (e.clientY < r.bottom && e.clientX < r.left + r.width / 2); });
+      if (before) { if (od.blk.nextElementSibling !== before) od.who.insertBefore(od.blk, before); }
+      else if (sibs.length && od.blk.previousElementSibling !== sibs[sibs.length - 1]) sibs[sibs.length - 1].after(od.blk);
+    });
+    const endOd = e => {
+      if (!od || e.pointerId !== od.pid) return; const d = od; od = null; d.blk.classList.remove('dragging');
+      const o = blkOrder(d.who); if (o.join() !== d.start) { C.infoOrder = o; try { host.dispatchEvent(new CustomEvent('jadwalkerja:reorder', { detail: { order: o }, bubbles: true })); } catch (e2) {} }
+    };
+    dOn('pointerup', endOd); dOn('pointercancel', endOd);
 
     // ---- helper v5: HP / hari / filter / pin / live ----
     const trc = new WeakMap(), tr = s => { if (!s) return null; if (!trc.has(s)) trc.set(s, parseTime(s.time)); return trc.get(s); };
@@ -763,7 +842,7 @@
       if (!data || !data.people.length) {
         $('#title').textContent = ''; single.hidden = false; lv.hidden = true; card.classList.remove('ex'); if (va) va.hidden = true;
         grid.innerHTML = loaded ? '<div class="msg">' + esc(X.noData) + '</div>' : skeletonHTML();
-        nameEl.textContent = ''; roleEl.textContent = ''; $('#bds').innerHTML = ''; $('#range').textContent = ''; $('#prev').disabled = $('#next').disabled = true; $('#today').hidden = true; return;
+        nameEl.textContent = ''; roleEl.textContent = ''; $('#bds').innerHTML = ''; if ($('#pid')) $('#pid').hidden = true; $('#range').textContent = ''; $('#prev').disabled = $('#next').disabled = true; $('#today').hidden = true; return;
       }
       if (va) { va.hidden = false; va.textContent = expanded ? X.collapse : X.viewAll; }
       wi = Math.max(0, Math.min(nW - 1, wi));
@@ -776,7 +855,7 @@
         grid.innerHTML = cp ? agendaHTML(P, start, today) : headHTML(start, 0, today) + barsHTML(cellsFor(P, start), start, 0, false);
         const ns = nameStyle(P.name);
         nameEl.className = ns.cls; nameEl.style.cssText = ns.style; nameEl.textContent = P.name; nameEl.setAttribute('data-edit', 'person:' + P.name);
-        roleEl.textContent = C.showRole ? P.role : ''; renderBadges(P);
+        roleEl.textContent = C.showRole ? P.role : ''; renderBadges(P); renderId(P);
         $('#range').textContent = fmt(start, '{DD} {MMM}', X) + ' - ' + fmt(addDays(start, 6), '{DD} {MMM} {YYYY}', X);
         $('#prev').disabled = wi <= 0; $('#next').disabled = wi >= nW - 1; $('#today').hidden = !(C.showTodayButton && wi !== todayWeek());
       }
@@ -852,6 +931,9 @@
     listen('click', e => {
       const pk = e.target.closest('[data-pick]');
       if (pk) { if ((C.list || {}).clickName !== 'none' || pk.classList.contains('ow')) { expanded = false; lq = ''; pick(+pk.dataset.pick); } return; }
+      const cc = e.target.closest('[data-copyid]');
+      if (cc) { const pidEl = cc.closest('.pid'), done = () => { cc.classList.add('ok'); if (pidEl) pidEl.classList.add('pulse'); clearTimeout(cc._t); cc._t = setTimeout(() => { cc.classList.remove('ok'); if (pidEl) pidEl.classList.remove('pulse'); }, 1800); };
+        copyText(cc.dataset.copyid).then(done, () => { try { const r = document.createRange(), v = pidEl && pidEl.querySelector('.idv'); if (v) { r.selectNodeContents(v); const sl = (box.getRootNode().getSelection ? box.getRootNode() : window).getSelection(); sl.removeAllRanges(); sl.addRange(r); } } catch (e2) {} }); return; }
       const cl = e.target.closest('[data-cal]'); if (cl) { openCal(); return; }
       const pn = e.target.closest('[data-pin]'); if (pn) { togglePin(+pn.dataset.pin); return; }
       const ch = e.target.closest('[data-f]'); if (ch) { flt = ch.dataset.f; update(); return; }
@@ -915,7 +997,7 @@
     atT = setTimeout(attnTick, 1500);
     const t1 = DT.source === 'sheet' && DT.refreshMinutes > 0 ? setInterval(() => load(true), DT.refreshMinutes * 60000) : 0;
     const t2 = setInterval(() => { const k = new Date().toDateString(); if (k !== lastKey) { lastKey = k; if (data) { wi = todayWeek(); update(); } } }, 30000);
-    const destroy = () => { dead = true; clearInterval(t1); clearInterval(t2); clearTimeout(tipT); clearTimeout(animT); clearTimeout(atT); if (calClose) calClose(); if (io) io.disconnect(); if (ro) ro.disconnect(); document.removeEventListener('click', onDoc); document.removeEventListener('keydown', onDoc); on.forEach(([t, fn]) => sh.removeEventListener(t, fn)); sh.innerHTML = ''; delete host.__jkDestroy; };
+    const destroy = () => { dead = true; clearInterval(t1); clearInterval(t2); clearTimeout(tipT); clearTimeout(animT); clearTimeout(atT); docOn.forEach(([t, f]) => document.removeEventListener(t, f)); if (calClose) calClose(); if (io) io.disconnect(); if (ro) ro.disconnect(); document.removeEventListener('click', onDoc); document.removeEventListener('keydown', onDoc); on.forEach(([t, fn]) => sh.removeEventListener(t, fn)); sh.innerHTML = ''; delete host.__jkDestroy; };
     host.__jkDestroy = destroy;
     return { destroy, reload: () => load(true), openVerify: openGV, setEditMode: on => box.classList.toggle('edit', !!on),
       setExpanded: v => { expanded = !!v; lq = ''; flt = ''; rflt = ''; openRow = -1; if (qi) qi.value = ''; update(); }, isExpanded: () => expanded,

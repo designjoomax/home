@@ -392,3 +392,24 @@ Di View All, chip divisi, ringkasan ("Hari ini: 18 masuk · 0 OFF"), dan chip sh
   Berhenti sendiri saat popup ditutup, tab tidak aktif, atau perangkat memilih "kurangi gerakan". Harga tetap terbaca benar oleh pembaca layar (`aria-label`), dan teks selain angka (Rp, titik) tidak ikut berputar.
 - **Harga coret** sekarang lebih besar: bawaan `18px` (sebelumnya 12px) dengan garis coret lebih tebal. Ubah lewat `verify.normalPriceSize` (mis. `'20px'`).
 - Semuanya ada di demo, tab **Paket**.
+
+## ID karyawan dan tombol salin
+
+Di tampilan 1 orang, di bawah nama muncul baris **ID : JTI-LDR-002** (teks ID berwarna biru) beserta tombol salin. Klik tombol salin: ikonnya berubah jadi centang dengan animasi, muncul balon "Tersalin", dan teks ID sempat berubah hijau, lalu kembali normal setelah sekitar 2 detik. Saat pindah ke karyawan lain, baris ID masuk dengan animasi halus.
+
+- Daftar ID ada di `ids` (nama persis seperti di sheet, lalu ID-nya). Bawaan sudah berisi daftar ID yang ada di Excel. Karyawan tanpa ID (mis. Rizki Ramadhan) tidak menampilkan baris ID. Mengosongkan ID di demo menyembunyikannya.
+- **Edit lewat demo.html**, tab **Nama**, kartu **ID karyawan**: ada tabel semua nama dari sheet dengan kolom ID yang bisa diketik, pengaturan warna ID dan warna label "ID :", teks label, dan saklar tombol salin. Karyawan baru di sheet otomatis muncul di tabel. Di mode edit, klik ID di preview langsung membuka kolom ID orang itu. Hasil edit ikut terunduh ke `js/jadwal-kerja.config.js` (hanya yang berbeda dari bawaan).
+- Pengaturan lain: `idStyle: { enabled, color, labelColor, copy }`. Teks di `texts.idLabel`, `texts.copyId`, `texts.copied`.
+- Salin memakai API clipboard browser dan otomatis memakai cara cadangan kalau ditolak (mis. dibuka dari `file://`).
+
+## Tombol "Lihat Kalender"
+
+Di tampilan 1 orang, di bawah `‹ rentang tanggal ›` ada tulisan **Lihat Kalender >** dan ikon kalender, dua-duanya membuka kalender lompat tanggal. Teksnya diatur di `texts.viewCalendar`. Di HP letaknya di tengah, di bawah navigasi minggu.
+
+## Ukuran huruf dan urutan baris (tampilan 1 orang)
+
+- **Ukuran huruf** nama, ID, dan jabatan diatur lewat `sizes` (satuan px): `name`, `id`, `role` untuk layar lebar, dan `nameCompact`, `idCompact`, `roleCompact` untuk HP / kartu sempit. Bawaan: nama 22 (HP 18), ID 16, jabatan 14. **Ikon salin ikut membesar atau mengecil** mengikuti ukuran ID.
+- **Urutan baris** diatur lewat `infoOrder`, bawaan `['name', 'id', 'role']` (nama + badge, ID + tombol salin, jabatan).
+- **Di demo.html**, tab **Nama**, kartu **Ukuran & urutan teks**: ketik ukuran per baris (kolom kiri layar lebar, kolom kanan HP) dan geser titik-titik di kiri tiap baris untuk mengubah urutan (atau fokus ke titik-titik lalu tekan panah atas/bawah). Tombol **Kembalikan ukuran & urutan bawaan** mereset keduanya.
+- **Geser langsung di preview**: aktifkan "Edit via klik di preview", lalu tampil titik-titik di kiri nama, ID, dan jabatan. Tahan dan geser untuk memindahkan barisnya, dan daftar di panel ikut berubah. Di halaman asli (bukan mode edit) titik-titik itu tidak muncul.
+- Hasilnya ikut terunduh ke `js/jadwal-kerja.config.js` (hanya yang berbeda dari bawaan), mis. `sizes: { name: 30 }, infoOrder: ['role', 'id', 'name']`.

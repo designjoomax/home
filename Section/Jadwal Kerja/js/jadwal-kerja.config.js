@@ -2,19 +2,49 @@
    Simpan di folder js/ (js/jadwal-kerja.config.js) dan timpa file lama setiap ada perubahan.
    Hanya berisi pengaturan yang berbeda dari bawaan. Untuk mengedit lagi: demo.html > Buka config. */
 window.JADWAL_KERJA_CONFIG = {
+  "nameStyle": {
+    "people": [
+      {
+        "name": "Fikri Saputra",
+        "enabled": true,
+        "bg": "linear-gradient(90deg,#0827a6 0%,#4f83f5 100%)",
+        "animate": true,
+        "speed": "3s"
+      }
+    ]
+  },
   "badge": {
+    "types": [
+      {
+        "id": "verified",
+        "icon": "assets/icon/Verified.png",
+        "label": "Verified"
+      },
+      {
+        "id": "label2",
+        "icon": "assets/icon/code.png",
+        "label": "Developer"
+      }
+    ],
     "unverified": {
       "button": {
         "attention": {
           "style": "ripple"
         }
       }
-    }
+    },
+    "people": [
+      {
+        "name": "Fikri Saputra",
+        "enabled": true,
+        "labels": [
+          "verified",
+          "label2"
+        ]
+      }
+    ]
   },
   "verify": {
-    "priceAnimation": {
-      "interval": 4
-    },
     "plans": [
       {
         "id": "basic",
@@ -50,9 +80,9 @@ window.JADWAL_KERJA_CONFIG = {
         "desc": "Tampil lebih standout dan berbeda.",
         "thumb": "sunset",
         "thumbImage": "assets/thumb/Premium.png",
-        "color": "#e8470c",
+        "color": "#f2521c",
         "icon": "",
-        "popular": true,
+        "popular": false,
         "button": "Pilih Premium",
         "url": "",
         "features": [
@@ -80,9 +110,9 @@ window.JADWAL_KERJA_CONFIG = {
         "desc": "Eksklusivitas maksimal untuk profil kamu.",
         "thumb": "royal",
         "thumbImage": "assets/thumb/Platinum.png",
-        "color": "#6d4aff",
+        "color": "#6947f0",
         "icon": "",
-        "popular": false,
+        "popular": true,
         "button": "Pilih Platinum",
         "url": "",
         "features": [
@@ -106,5 +136,16 @@ window.JADWAL_KERJA_CONFIG = {
         ]
       }
     ]
-  }
+  },
+  "sizes": {
+    "id": 14,
+    "role": 16,
+    "idCompact": 14,
+    "roleCompact": 16
+  },
+  "infoOrder": [
+    "name",
+    "role",
+    "id"
+  ]
 };

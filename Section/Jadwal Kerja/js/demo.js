@@ -41,7 +41,28 @@ function rosterHTML() {
     <div class="dls"><button data-rosrefresh>Segarkan dari sheet</button>${stale.length ? `<button data-rosclean>Hapus ${stale.length} nama yang tidak ada di sheet</button>` : ''}</div>
     ${stale.length ? `<p class="hint warn">Ada di pengaturan tapi tidak ada di sheet: ${stale.map(p => esc(p.name)).join(', ')}</p>` : ''}`;
 }
-function refreshRoster() { const el = $('#roster'); if (el) el.innerHTML = rosterHTML(); const dl = $('#bn'); if (dl) dl.innerHTML = nameOptions(); }
+function refreshRoster() { const it = $('#idtable'); if (it && !it.contains(document.activeElement)) it.innerHTML = idTableHTML(); const el = $('#roster'); if (el) el.innerHTML = rosterHTML(); const dl = $('#bn'); if (dl) dl.innerHTML = nameOptions(); }
+
+/* ---------- ukuran & urutan teks (tampilan 1 orang) ---------- */
+const ORD_LABEL = { name: 'Nama + badge', id: 'ID + tombol salin', role: 'Jabatan' };
+const normOrder = o => { const A = ['name', 'id', 'role'], r = (Array.isArray(o) ? o : []).filter((x, i, a) => A.includes(x) && a.indexOf(x) === i); return r.concat(A.filter(x => !r.includes(x))); };
+const ordHTML = () => normOrder(cfg.infoOrder).map(k => `<div class="ordi" data-o="${k}"><span class="odh" data-odrag tabindex="0" role="button" aria-label="Geser untuk mengubah urutan" title="Tahan &amp; geser (atau panah atas/bawah)"></span><b>${ORD_LABEL[k]}</b><input type="number" data-p="sizes.${k}" data-t="number" min="8" max="96" step="1" value="${esc(get('sizes.' + k))}" aria-label="Ukuran ${ORD_LABEL[k]} layar lebar"><input type="number" data-p="sizes.${k}Compact" data-t="number" min="8" max="96" step="1" value="${esc(get('sizes.' + k + 'Compact'))}" aria-label="Ukuran ${ORD_LABEL[k]} HP"></div>`).join('');
+
+/* ---------- ID karyawan (tampil di bawah nama + tombol salin) ---------- */
+const idKey = name => Object.keys(cfg.ids || {}).find(k => nrm(k) === nrm(name));
+const idGet = name => { const k = idKey(name); return k ? String(cfg.ids[k] || '') : ''; };
+function idSet(name, val) {
+  cfg.ids = cfg.ids || {}; const k = idKey(name) || name, inDef = Object.keys(DEF().ids || {}).some(d => nrm(d) === nrm(name));
+  if (val) cfg.ids[k] = val; else if (inDef) cfg.ids[k] = ''; else delete cfg.ids[k];   // kosong tetap disimpan jika ada di bawaan, supaya bawaan tidak muncul lagi
+}
+function idTableHTML() {
+  const list = spNames(), names = list.map(n => n.name), ids = cfg.ids || {}, sheetOk = SP.source === 'sheet';
+  const extra = sheetOk ? Object.keys(ids).filter(k => ids[k] && !names.some(n => nrm(n) === nrm(k))) : [];
+  const have = names.filter(n => idGet(n)).length;
+  const row = (n, role, stale) => `<div class="rrow"><div class="rn"><b>${esc(n)}</b><small>${esc(role || '')}${stale ? '<span class="warn"> (tidak ada di sheet)</span>' : ''}</small></div><input type="text" data-idp="${esc(n)}" placeholder="mis. JTI-LDR-002" value="${esc(idGet(n))}" autocomplete="off" spellcheck="false"></div>`;
+  return `<p class="hint">${have} dari ${names.length} karyawan di sheet sudah punya ID. Nama baru di sheet otomatis muncul di sini.</p>
+    <div class="rost">${list.map(n => row(n.name, n.role, false)).join('') + extra.map(k => row(k, '', true)).join('') || '<div class="rrow"><small>Belum ada nama.</small></div>'}</div>`;
+}
 function onStatus(e) {
   const st = e.detail || {};
   SP = (st.source === 'sheet' || st.source === 'cache') && st.names && st.names.length ? { names: st.names, source: st.source, months: st.months, time: st.time, reason: st.reason || '' } : Object.assign({}, SP, { source: st.source, reason: st.reason || '', time: st.time });
@@ -129,7 +150,8 @@ const tTeks = () => `
     <div class="row3">${inp('texts.viewWeek', 'Tab Minggu')}${inp('texts.viewDay', 'Tab Hari')}${inp('texts.viewTimeline', 'Tab Timeline')}</div>
     <div class="row3">${inp('texts.openWeek', 'Tombol jadwal lengkap')}${inp('texts.pin', 'Bintang: sematkan')}${inp('texts.unpin', 'Bintang: lepas')}</div>
     <div class="row2">${inp('texts.live', 'Teks titik "Sedang bertugas"')}${inp('texts.calendar', 'Judul kalender')}</div>
-    ${inp('texts.closeCal', 'Tombol tutup kalender')}</details>
+    ${inp('texts.closeCal', 'Tombol tutup kalender')}
+    <div class="row3">${inp('texts.viewCalendar', 'Tombol "Lihat Kalender"')}${inp('texts.copyId', 'Hint tombol salin ID')}${inp('texts.copied', 'Teks "Tersalin"')}</div></details>
   <details><summary>Nama hari &amp; bulan (ganti bahasa)</summary>${list('texts.dayNames', 'Nama hari, mulai Minggu (7 item)')}${list('texts.monthNames', 'Nama bulan (12 item)')}</details>`;
 
 const tTampilan = () => `
@@ -167,6 +189,15 @@ const tTampilan = () => `
 
 /* ---------- tab Nama ---------- */
 const tNama = () => { const N = cfg.nameStyle; return `
+  <div class="card2"><h4>ID karyawan</h4><p class="hint">Tampil di bawah nama pada tampilan 1 orang, dengan tombol salin. Nama harus sama dengan di sheet. Kolom dikosongkan = ID karyawan itu disembunyikan.</p>
+    ${chk('idStyle.enabled', 'Tampilkan ID karyawan')}${chk('idStyle.copy', 'Tombol salin ID')}
+    <div class="row3">${col('idStyle.color', 'Warna ID')}${col('idStyle.labelColor', 'Warna "ID :"')}${inp('texts.idLabel', 'Teks label')}</div>
+    <div id="idtable">${idTableHTML()}</div></div>
+  <div class="card2"><h4>Ukuran &amp; urutan teks</h4>
+    <p class="hint">Atur ukuran huruf (px) dan urutan baris di bawah jadwal 1 orang. Geser titik-titik di kiri untuk mengubah urutan, atau geser langsung di preview saat "Edit via klik di preview" aktif. Ikon salin ikut ukuran ID.</p>
+    <div class="ordh"><span></span><span></span><span>Layar lebar</span><span>HP</span></div>
+    <div id="ords">${ordHTML()}</div>
+    <div class="dls"><button data-ordreset>Kembalikan ukuran &amp; urutan bawaan</button></div></div>
   <div class="card2"><h4>Warna nama semua karyawan</h4><p class="hint">Tidak dicentang = pakai warna teks tema. Pilih warna solid atau gradasi; gradasi bisa dibuat berjalan.</p>
     ${st('nameStyle.default', { opt: true, noText: true })}${chk('nameStyle.default.animate', 'Gradasi berjalan (animasi)')}${inp('nameStyle.default.speed', 'Kecepatan animasi (mis. 3s, makin kecil makin cepat)')}</div>
   <div class="card2"><h4>Warna nama khusus karyawan</h4><p class="hint">Menimpa pengaturan semua karyawan. Nama harus sama dengan di sheet.</p>
@@ -334,7 +365,7 @@ function upd() {
   store('jkDemoCfg4', JSON.stringify(cfg)); fillPJ();
   $('#out').value = buildConfigFile();
   clearTimeout(tm);
-  tm = setTimeout(() => { const ex = inst && inst.isExpanded(); inst && inst.destroy(); $('#pv').innerHTML = ''; const d = document.createElement('div'); $('#pv').appendChild(d); d.addEventListener('jadwalkerja:status', onStatus); inst = JadwalKerja.init(d, pvCfg()); inst.setEditMode(editOn); if (ex) inst.setExpanded(true); }, 250);
+  tm = setTimeout(() => { const ex = inst && inst.isExpanded(); inst && inst.destroy(); $('#pv').innerHTML = ''; const d = document.createElement('div'); $('#pv').appendChild(d); d.addEventListener('jadwalkerja:status', onStatus); d.addEventListener('jadwalkerja:reorder', e => { cfg.infoOrder = normOrder(e.detail && e.detail.order); const o = $('#ords'); if (o) o.innerHTML = ordHTML(); upd(); }); inst = JadwalKerja.init(d, pvCfg()); inst.setEditMode(editOn); if (ex) inst.setExpanded(true); }, 250);
 }
 function syncEdit() { $('#edit').checked = editOn; $('#hint').textContent = editOn ? 'Mode edit aktif: klik teks, bar shift, atau label di preview untuk membuka pengaturannya. Matikan untuk mencoba popup & tombol seperti pengunjung.' : 'Mode edit mati: preview berfungsi seperti di web asli (coba klik ikon label atau Get Verified).'; inst && inst.setEditMode(editOn); }
 
@@ -344,6 +375,10 @@ function scrollPanelTo(el) {                         // geser HANYA panel, bukan
   P.scrollTo({ top: Math.max(0, P.scrollTop + (r.top - pr.top) - (pr.height - r.height) / 2), behavior: 'smooth' });
 }
 function focusPath(p) {
+  if (p.startsWith('id:')) {
+    setTab('nama'); const nm = p.slice(3), el = [...document.querySelectorAll('[data-idp]')].find(x => nrm(x.dataset.idp) === nrm(nm));
+    if (el) { scrollPanelTo(el); el.focus({ preventScroll: true }); el.select(); } else toast('Nama ini belum ada di daftar ID.'); return;
+  }
   if (p.startsWith('person:')) {
     setTab('data');
     if (cfg.data.source === 'sheet') { toast('Nama ini dari Google Sheet. Ubah di sheet, atau pilih sumber data Manual.'); const s = $('[data-p="data.source"]'); scrollPanelTo(s); s.focus({ preventScroll: true }); return; }
@@ -619,5 +654,35 @@ $('#panel').addEventListener('click', e => {
   const r = e.target.closest && e.target.closest('[data-rosrefresh], [data-rosclean]'); if (!r) return; e.stopPropagation();
   if (r.dataset.rosrefresh !== undefined) { toast('Mengambil ulang sheet...'); if (inst && inst.reload) inst.reload(); else upd(); return; }
   const names = spNames(); cfg.badge.people = cfg.badge.people.filter(p => !p.name || names.some(n => nrm(n.name) === nrm(p.name))); renderPanel(); upd(); toast('Nama yang tidak ada di sheet dihapus dari pengaturan.');
+}, true);
+
+/* ---------- input ID karyawan ---------- */
+$('#panel').addEventListener('input', e => {
+  const t = e.target.closest && e.target.closest('[data-idp]'); if (!t) return;
+  e.stopPropagation(); idSet(t.dataset.idp, t.value.trim()); upd();
+}, true);
+
+/* ---------- geser urutan baris di panel ---------- */
+let odr = null;
+const ordNow = box => [...box.children].filter(x => x.dataset && x.dataset.o).map(x => x.dataset.o);
+$('#panel').addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('[data-odrag]'); if (!h || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const it = h.closest('.ordi'); e.preventDefault(); odr = { it, box: it.parentElement, pid: e.pointerId, start: ordNow(it.parentElement).join() }; it.classList.add('drag');
+});
+document.addEventListener('pointermove', e => {
+  if (!odr || e.pointerId !== odr.pid) return;
+  const sibs = [...odr.box.children].filter(x => x !== odr.it), before = sibs.find(x => { const r = x.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+  if (before) { if (odr.it.nextElementSibling !== before) odr.box.insertBefore(odr.it, before); } else if (sibs.length && odr.it.previousElementSibling !== sibs[sibs.length - 1]) sibs[sibs.length - 1].after(odr.it);
+});
+const endOrd = e => { if (!odr || e.pointerId !== odr.pid) return; const d = odr; odr = null; d.it.classList.remove('drag'); const o = ordNow(d.box); if (o.join() !== d.start) { cfg.infoOrder = o; upd(); } };
+document.addEventListener('pointerup', endOrd); document.addEventListener('pointercancel', endOrd);
+$('#panel').addEventListener('keydown', e => {
+  const h = e.target.closest && e.target.closest('[data-odrag]'); if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault(); const it = h.closest('.ordi'), o = ordNow(it.parentElement), k = o.indexOf(it.dataset.o), n = k + (e.key === 'ArrowUp' ? -1 : 1); if (n < 0 || n >= o.length) return;
+  [o[k], o[n]] = [o[n], o[k]]; cfg.infoOrder = o; $('#ords').innerHTML = ordHTML(); upd(); const nh = $(`#ords .ordi[data-o="${it.dataset.o}"] [data-odrag]`); if (nh) nh.focus({ preventScroll: true });
+});
+$('#panel').addEventListener('click', e => {
+  if (!(e.target.closest && e.target.closest('[data-ordreset]'))) return; e.stopPropagation();
+  cfg.sizes = DEF().sizes; cfg.infoOrder = DEF().infoOrder; renderPanel(); upd(); toast('Ukuran & urutan dikembalikan ke bawaan.');
 }, true);
 
