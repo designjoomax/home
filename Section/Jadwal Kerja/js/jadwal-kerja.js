@@ -121,6 +121,7 @@
     roleFilter: { enabled: true, mode: 'division', stripWords: ['Leader', 'Staff'] },   // chip filter divisi. mode 'division' = buang kata level di depan jabatan ("Staff Admin" jadi "Admin"); 'role' = jabatan lengkap
     idStyle: { enabled: true, color: '#2f8fe6', labelColor: '#6b6b76', copy: true },   // baris "ID : JTI-LDR-002" + tombol salin di tampilan 1 orang
     sizes: { name: 22, id: 16, role: 14, nameCompact: 18, idCompact: 16, roleCompact: 14 },   // ukuran huruf (px) pada tampilan 1 orang. ...Compact = di HP / kartu sempit. Ikon salin ikut mengecil/membesar mengikuti ukuran ID
+    hiddenPeople: [],                        // nama karyawan yang disembunyikan dari jadwal (persis seperti di sheet). Diatur lewat saklar di demo.html > tab Label
     infoOrder: ['name', 'id', 'role'],       // urutan baris di bawah jadwal: name (nama + badge), id (ID + tombol salin), role (jabatan). Bisa digeser lewat demo.html
     ids: {                                   // ID karyawan: nama (persis seperti di sheet) -> ID. Dikosongkan = ID disembunyikan. Edit lewat demo.html tab Nama
       'Septian Hari Nugroho': 'JTI-MNG-001',
@@ -869,6 +870,9 @@
       if (ms.length === 1) { ms[0].month = +p.month || ms[0].month || t.getMonth() + 1; ms[0].year = +p.year || ms[0].year || t.getFullYear(); }
       else ms.forEach(m => { if (!m.month) m.month = t.getMonth() + 1; if (!m.year) m.year = t.getFullYear(); });
       data = unify(ms, d.legend);
+      const hid = new Set((C.hiddenPeople || []).map(nk)); data.all = data.people;   // all = semua nama di sheet; people = yang ditampilkan
+      if (hid.size) data.people = data.people.filter(p => !hid.has(nk(p.name)));
+      data.hidden = data.all.length - data.people.length;
       w0 = ws(data.base); nW = Math.round((ws(data.end) - w0) / WEEK) + 1;
       if (!loaded || prev == null) {
         let want = ''; try { want = new URLSearchParams(location.search).get(C.urlParam) || ''; } catch (e) {}
@@ -883,12 +887,12 @@
     // sumber data yang sedang dipakai: 'sheet' (baru dari Google Sheet) | 'cache' (salinan tersimpan, sheet gagal) | 'manual' (data cadangan di config)
     function setStatus(source, reason, d) {
       const months = d && d.months ? d.months.map(m => (X.monthNames[m.month - 1] || '?').slice(0, 3) + ' ' + m.year).join(', ') : '';
-      const n = d && d.n != null ? d.n : null, st = { source, reason: reason || '', months, people: n, names: data ? data.people.map(p => ({ name: p.name, role: p.role })) : [], url: sheetUrlOf(DT), time: new Date().toLocaleTimeString(), version: 6 };
+      const n = d && d.n != null ? d.n : null, st = { source, reason: reason || '', months, people: n, names: data ? (data.all || data.people).map(p => ({ name: p.name, role: p.role })) : [], hidden: d && d.hidden || 0, url: sheetUrlOf(DT), time: new Date().toLocaleTimeString(), version: 6 };
       try { window.JadwalKerjaStatus = st; host.dispatchEvent(new CustomEvent('jadwalkerja:status', { detail: st, bubbles: true })); console.info('[Jadwal Kerja v6] Sumber data: ' + source + (months ? ' (' + months + ')' : '') + (reason ? ' | ' + reason : '')); } catch (e) {}
       const el = $('#jks'); if (!el) return;
       const on = (DT.showStatus === true) || /[?&#]jkdebug\b/.test((location.search || '') + (location.hash || ''));
       el.hidden = !on; el.className = 'jks' + (source === 'sheet' ? '' : ' bad');
-      el.textContent = source === 'sheet' ? 'Sumber data: Google Sheet (' + months + (n != null ? ', ' + n + ' karyawan' : '') + '), dimuat ' + st.time
+      el.textContent = source === 'sheet' ? 'Sumber data: Google Sheet (' + months + (n != null ? ', ' + n + ' karyawan' + (st.hidden ? ', ' + st.hidden + ' disembunyikan' : '') : '') + '), dimuat ' + st.time
         : '\u26A0 ' + (source === 'cache' ? 'Sheet gagal dimuat, memakai salinan tersimpan (' + months + ')' : 'Sheet tidak terbaca, memakai data cadangan di config (' + months + ')') + (reason ? '. Alasan: ' + reason : '');
     }
     async function load(force) {
@@ -913,7 +917,7 @@
       }
       if (!d && (DT.source !== 'sheet' || DT.fallbackToManual)) { d = fromManual(DT.manual || {}); how = 'manual'; if (DT.source !== 'sheet') why = ''; }
       if (dead) return;
-      if (d) { setData(d); setStatus(how, why, data && { months: data.months, n: data.people.length }); } else { loaded = true; update(); setStatus('kosong', why, null); }
+      if (d) { setData(d); setStatus(how, why, data && { months: data.months, n: data.people.length, hidden: data.hidden }); } else { loaded = true; update(); setStatus('kosong', why, null); }
     }
 
     // ---- pencarian nama ----

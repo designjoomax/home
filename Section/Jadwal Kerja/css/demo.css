@@ -95,3 +95,4 @@ details{border:1px solid #eee;border-radius:10px;padding:6px 10px;margin:8px 0}s
 .ordi b{font-size:13px}.ordi input{margin:0;padding:6px 4px;font-size:12px;text-align:center}
 .ordi.drag{background:#eaf4fe;border-color:#1b8fe6;box-shadow:0 8px 22px rgba(27,143,230,.25);position:relative;z-index:2}
 .odh{width:16px;height:22px;cursor:grab;touch-action:none;border-radius:4px;background:radial-gradient(circle,#8a919c 1.5px,transparent 1.8px) 0 0/8px 7px;opacity:.85}.odh:hover{opacity:1}.ordi.drag .odh{cursor:grabbing}.odh:focus-visible{outline:2px solid #1b8fe6}
+.rost.ros .rrow{grid-template-columns:1fr auto 150px}.rrow.off{background:#fafafa}.rrow.off .rn b{text-decoration:line-through;color:#9aa0aa}.rrow.off .rn small,.rrow.off select{opacity:.55}

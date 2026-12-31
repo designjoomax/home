@@ -29,17 +29,19 @@ function rosState(bp) { if (!bp) return 'none'; const L = (bp.labels || []).filt
 const nameOptions = () => spNames().concat(MAN().people).map(p => p.name).filter((n, i, a) => n && a.findIndex(x => nrm(x) === nrm(n)) === i).map(n => `<option value="${esc(n)}">`).join('');
 function rosterHTML() {
   const names = spNames(), B = cfg.badge, reg = new Map(B.people.map((p, i) => [nrm(p.name), p]));
-  const stale = B.people.filter(p => p.name && !names.some(n => nrm(n.name) === nrm(p.name)));
+  const hidSet = new Set((cfg.hiddenPeople || []).map(nrm)), inSheet = x => names.some(n => nrm(n.name) === nrm(x));
+  const stale = B.people.map(p => p.name).filter(n => n && !inSheet(n)).concat((cfg.hiddenPeople || []).filter(h => !inSheet(h))).filter((n, i, a) => a.findIndex(x => nrm(x) === nrm(n)) === i);
+  const nh = names.filter(n => hidSet.has(nrm(n.name))).length;
   const ok = SP.source === 'sheet', cache = SP.source === 'cache';
   const info = ok ? `<p class="hint ok">&#10003; Dari Google Sheet (${esc(SP.months || '')}) &middot; ${names.length} nama &middot; dimuat ${esc(SP.time || '')}</p>`
     : `<p class="hint warn">&#9888; ${cache ? 'Sheet gagal dimuat, memakai salinan tersimpan' : 'Sheet belum terbaca, memakai ' + (SP.names && SP.names.length ? 'daftar nama terakhir yang tersimpan' : 'nama dari data manual')}${SP.reason ? ' (' + esc(SP.reason) + ')' : ''}. Cek tab Data.</p>`;
   const ver = names.filter(n => rosState(reg.get(nrm(n.name))) === 'verified').length;
-  return info + `<p class="hint">${ver} dari ${names.length} karyawan berstatus Verified. Pilihan di bawah langsung mengatur daftar "Karyawan &amp; label". Nama baru di sheet otomatis muncul di sini.</p>
-    <div class="rost">${names.map(n => { const bp = reg.get(nrm(n.name)), st = rosState(bp);
-      return `<div class="rrow"><div class="rn"><b>${esc(n.name)}</b><small>${esc(n.role || '')}</small></div>
+  return info + `<p class="hint">${ver} dari ${names.length} karyawan berstatus Verified. <b>Saklar di kiri</b> menampilkan / menyembunyikan karyawan di jadwal<span id="roshid">${nh ? ` (${nh} disembunyikan)` : ''}</span>; pilihan di kanan mengatur daftar "Karyawan &amp; label". Nama baru di sheet otomatis muncul di sini.</p>
+    <div class="rost ros">${names.map(n => { const bp = reg.get(nrm(n.name)), st = rosState(bp), hid = hidSet.has(nrm(n.name));
+      return `<div class="rrow${hid ? ' off' : ''}"><div class="rn"><b>${esc(n.name)}</b><small>${esc(n.role || '')}</small></div><label class="tg" title="Tampilkan di jadwal"><input type="checkbox" data-hide="${esc(n.name)}" ${hid ? '' : 'checked'} aria-label="Tampilkan ${esc(n.name)} di jadwal"><i></i></label>
         <select data-ros="${esc(n.name)}"><option value="none" ${st === 'none' ? 'selected' : ''}>Belum verified</option><option value="verified" ${st === 'verified' ? 'selected' : ''}>Verified</option>${st === 'custom' ? `<option value="custom" selected>Kustom (${(bp.labels || []).length} label)</option>` : ''}</select></div>`; }).join('') || '<div class="rrow"><small>Belum ada nama.</small></div>'}</div>
-    <div class="dls"><button data-rosrefresh>Segarkan dari sheet</button>${stale.length ? `<button data-rosclean>Hapus ${stale.length} nama yang tidak ada di sheet</button>` : ''}</div>
-    ${stale.length ? `<p class="hint warn">Ada di pengaturan tapi tidak ada di sheet: ${stale.map(p => esc(p.name)).join(', ')}</p>` : ''}`;
+    <div class="dls"><button data-rosrefresh>Segarkan dari sheet</button>${nh ? '<button data-rosshowall>Tampilkan semua</button>' : ''}${stale.length ? `<button data-rosclean>Hapus ${stale.length} nama yang tidak ada di sheet</button>` : ''}</div>
+    ${stale.length ? `<p class="hint warn">Ada di pengaturan tapi tidak ada di sheet: ${stale.map(esc).join(', ')}</p>` : ''}`;
 }
 function refreshRoster() { const it = $('#idtable'); if (it && !it.contains(document.activeElement)) it.innerHTML = idTableHTML(); const el = $('#roster'); if (el) el.innerHTML = rosterHTML(); const dl = $('#bn'); if (dl) dl.innerHTML = nameOptions(); }
 
@@ -651,9 +653,10 @@ $('#panel').addEventListener('change', e => {
   renderPanel(); upd();
 }, true);
 $('#panel').addEventListener('click', e => {
-  const r = e.target.closest && e.target.closest('[data-rosrefresh], [data-rosclean]'); if (!r) return; e.stopPropagation();
+  const r = e.target.closest && e.target.closest('[data-rosrefresh], [data-rosclean], [data-rosshowall]'); if (!r) return; e.stopPropagation();
+  if (r.dataset.rosshowall !== undefined) { cfg.hiddenPeople = []; refreshRoster(); upd(); toast('Semua karyawan ditampilkan.'); return; }
   if (r.dataset.rosrefresh !== undefined) { toast('Mengambil ulang sheet...'); if (inst && inst.reload) inst.reload(); else upd(); return; }
-  const names = spNames(); cfg.badge.people = cfg.badge.people.filter(p => !p.name || names.some(n => nrm(n.name) === nrm(p.name))); renderPanel(); upd(); toast('Nama yang tidak ada di sheet dihapus dari pengaturan.');
+  const names = spNames(); cfg.badge.people = cfg.badge.people.filter(p => !p.name || names.some(n => nrm(n.name) === nrm(p.name))); cfg.hiddenPeople = (cfg.hiddenPeople || []).filter(h => names.some(n => nrm(n.name) === nrm(h))); renderPanel(); upd(); toast('Nama yang tidak ada di sheet dihapus dari pengaturan.');
 }, true);
 
 /* ---------- input ID karyawan ---------- */
@@ -684,5 +687,14 @@ $('#panel').addEventListener('keydown', e => {
 $('#panel').addEventListener('click', e => {
   if (!(e.target.closest && e.target.closest('[data-ordreset]'))) return; e.stopPropagation();
   cfg.sizes = DEF().sizes; cfg.infoOrder = DEF().infoOrder; renderPanel(); upd(); toast('Ukuran & urutan dikembalikan ke bawaan.');
+}, true);
+
+/* ---------- saklar tampilkan / sembunyikan karyawan ---------- */
+$('#panel').addEventListener('change', e => {
+  const t = e.target.closest && e.target.closest('[data-hide]'); if (!t) return; e.stopPropagation();
+  const name = t.dataset.hide; cfg.hiddenPeople = (cfg.hiddenPeople || []).filter(n => nrm(n) !== nrm(name)); if (!t.checked) cfg.hiddenPeople.push(name);
+  const row = t.closest('.rrow'); if (row) row.classList.toggle('off', !t.checked);
+  const hs = $('#roshid'); if (hs) { const k = (cfg.hiddenPeople || []).filter(h => spNames().some(n => nrm(n.name) === nrm(h))).length; hs.textContent = k ? ` (${k} disembunyikan)` : ''; }
+  upd();
 }, true);
 

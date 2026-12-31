@@ -147,5 +147,9 @@ window.JADWAL_KERJA_CONFIG = {
     "name",
     "role",
     "id"
+  ],
+  "hiddenPeople": [
+    "Zahroh (Leo)",
+    "Zihan Muzdalifah Akhyari"
   ]
 };
