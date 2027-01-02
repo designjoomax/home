@@ -9,15 +9,17 @@ window.JOOMAX_HOME = {
     "dots": true,
     "items": [
       {
-        "img": "assets/banner/2026.png",
-        "alt": "Banner Joomax"
+        "img": "assets/banner/Banner.webp",
+        "alt": "Banner Joomax",
+        "href": "https://tr.ee/joomax"
       },
       {
-        "img": "assets/banner/2027.png",
-        "alt": "Banner Joomax"
+        "img": "assets/banner/2027-2.webp",
+        "alt": "Banner Joomax",
+        "href": "https://designjoomax.github.io/gallery/"
       },
       {
-        "img": "assets/banner/banner1.png",
+        "img": "assets/banner/FixsArts.webp",
         "alt": "Welcome, 2027",
         "href": "https://tr.ee/fixstudio"
       }
